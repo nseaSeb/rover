@@ -38,7 +38,7 @@ defmodule Rover.Heatmap do
       />
   """
 
-  alias Rover.Geo
+  alias Rover.{Geo, Mapping}
 
   @type point :: %{lat: float(), lon: float(), weight: float()}
 
@@ -108,18 +108,13 @@ defmodule Rover.Heatmap do
       iex> Rover.Heatmap.style!(radius: 12, gradient: ["#fff", "#f00"])
       %{radius: 12, blur: 15, opacity: 1, gradient: ["#fff", "#f00"]}
   """
+  @style_options [:radius, :blur, :opacity, :gradient]
+
   @spec style!(keyword()) :: map()
   def style!(opts) when is_list(opts) do
     Keyword.keyword?(opts) || not_a_keyword_list!(opts)
 
-    Enum.each(opts, fn {key, _value} ->
-      key in [:radius, :blur, :opacity, :gradient] ||
-        raise ArgumentError, """
-        unknown heatmap style option #{inspect(key)}.
-
-        Expected any of: :radius, :blur, :opacity, :gradient.
-        """
-    end)
+    opts |> Keyword.keys() |> Mapping.known!(@style_options, "heatmap style option")
 
     %{
       radius: Keyword.get(opts, :radius, 8),
@@ -127,8 +122,7 @@ defmodule Rover.Heatmap do
       opacity: Keyword.get(opts, :opacity, 1),
       gradient: Keyword.get(opts, :gradient)
     }
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
+    |> Mapping.drop_nils()
   end
 
   def style!(other), do: not_a_keyword_list!(other)
@@ -160,24 +154,9 @@ defmodule Rover.Heatmap do
   defp normalise(_other, _opts), do: []
 
   # Mapped like a marker's, and for the same reason: a density query names its
-  # columns whatever the schema names them. Mapping one axis leaves the other to
-  # be read from its usual key.
-  defp coord_of(source, opts) do
-    overrides =
-      [:lat, :lon]
-      |> Enum.map(fn field -> {field, Keyword.get(opts, field)} end)
-      |> Enum.reject(fn {_field, accessor} -> is_nil(accessor) end)
-      |> Map.new(fn {field, accessor} -> {field, read(source, accessor, field)} end)
-
-    if overrides == %{} do
-      Geo.coord(source)
-    else
-      Geo.coord(Map.merge(plain(source), overrides))
-    end
-  end
-
-  defp plain(source) when is_struct(source), do: Map.from_struct(source)
-  defp plain(source), do: source
+  # columns whatever the schema names them.
+  defp coord_of(source, opts),
+    do: source |> Mapping.coord_input(opts, "heatmap") |> Geo.coord()
 
   defp weight(source, opts) do
     case read_weight(source, opts) do
@@ -192,27 +171,6 @@ defmodule Rover.Heatmap do
     end
   end
 
-  defp read_weight(source, opts) do
-    case Keyword.fetch(opts, :weight) do
-      {:ok, accessor} -> read(source, accessor, :weight)
-      :error -> Enum.find_value(@default_mapping[:weight], &Map.get(source, &1))
-    end
-  end
-
-  defp read(source, fun, _field) when is_function(fun, 1), do: fun.(source)
-
-  # See the note in Rover.Marker: a capture of the wrong arity is an easy
-  # mistake to make and used to be swallowed into the default weight.
-  defp read(_source, fun, field) when is_function(fun) do
-    raise ArgumentError, """
-    heatmap #{inspect(field)} accessor must be a 1-arity function, got one of arity \
-    #{:erlang.fun_info(fun)[:arity]}.
-
-    If you wrote a capture containing a division, use fn instead:
-
-        fn row -> row.orders / 40 end
-    """
-  end
-
-  defp read(source, key, _field), do: Map.get(source, key)
+  defp read_weight(source, opts),
+    do: Mapping.extract(source, :weight, opts, @default_mapping)
 end

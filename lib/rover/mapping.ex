@@ -1,7 +1,8 @@
 defmodule Rover.Mapping do
   @moduledoc false
-  # The field-mapping check shared by `Rover.Marker`, `Rover.Shape` and
-  # `Rover.Heatmap`.
+  # What `Rover.Marker`, `Rover.Shape`, `Rover.Heatmap` and `<.map>` share:
+  # reading a field through the caller's mapping, checking that mapping, and
+  # checking option lists against the names Rover knows.
   #
   # All three take a keyword list mapping a Rover field onto a key or an
   # accessor of the caller's own rows, and all three read it with
@@ -42,4 +43,103 @@ defmodule Rover.Mapping do
     raise ArgumentError,
           "expected the #{noun} field mapping to be a keyword list, got: #{inspect(other)}"
   end
+
+  @doc """
+  Reads `field` from `source`: through its accessor when `opts` maps it, else
+  from the first of its `defaults` keys holding something other than `nil`.
+  """
+  @spec extract(map(), atom(), keyword(), keyword()) :: term()
+  def extract(source, field, opts, defaults) do
+    case Keyword.fetch(opts, field) do
+      {:ok, accessor} -> read(source, accessor)
+      :error -> first_present(source, Keyword.fetch!(defaults, field))
+    end
+  end
+
+  # Not Enum.find_value/2: that skips `false` too, and `draggable: false` is a
+  # value, not an absence.
+  defp first_present(source, keys) do
+    Enum.reduce_while(keys, nil, fn key, nil ->
+      case Map.get(source, key) do
+        nil -> {:cont, nil}
+        value -> {:halt, value}
+      end
+    end)
+  end
+
+  @doc """
+  Reads one value through an accessor: a 1-arity function, or a key.
+
+  `subject` names the accessor in the error raised for a function of any other
+  arity.
+  """
+  @spec read(map(), term(), String.t()) :: term()
+  def read(source, accessor, subject \\ "field")
+
+  def read(source, fun, _subject) when is_function(fun, 1), do: fun.(source)
+
+  # A function of any other arity can only be a mistake, and the mistake is easy to
+  # make: `mix format` rewrites `&(&1.orders / 40)` as `& &1.orders/40`, which Elixir
+  # parses as a capture of arity 40. Falling through to `Map.get(source, fun)` would
+  # return nil and quietly substitute the default — a wrong map with no error.
+  def read(_source, fun, subject) when is_function(fun) do
+    raise ArgumentError, """
+    #{subject} accessor must be a 1-arity function, got one of arity #{:erlang.fun_info(fun)[:arity]}.
+
+    If you wrote a capture containing a division, wrap it or use fn:
+
+        fn row -> row.orders / 40 end
+    """
+  end
+
+  def read(source, key, _subject), do: Map.get(source, key)
+
+  @doc """
+  What to read a coordinate from, given the `:lat`/`:lon` accessors in `opts`.
+
+  Mapping one axis must not stop the other being read from its usual key:
+  `lat: :latitude` on a `%{latitude: _, lon: _}` should still find `:lon`.
+  """
+  @spec coord_input(map(), keyword(), String.t()) :: term()
+  def coord_input(source, opts, noun) do
+    overrides =
+      for field <- [:lat, :lon],
+          accessor = Keyword.get(opts, field),
+          not is_nil(accessor),
+          into: %{},
+          do: {field, read(source, accessor, "#{noun} #{inspect(field)}")}
+
+    case map_size(overrides) do
+      0 -> source
+      2 -> {overrides.lat, overrides.lon}
+      1 -> source |> plain() |> Map.merge(overrides)
+    end
+  end
+
+  defp plain(source) when is_struct(source), do: Map.from_struct(source)
+  defp plain(source), do: source
+
+  @doc """
+  Raises unless every one of `keys` is in `known`. `what` names a key in the
+  error, as in "unknown cluster option :distnace".
+  """
+  @spec known!([term()], [atom()], String.t()) :: :ok
+  def known!(keys, known, what) do
+    Enum.each(keys, fn key ->
+      key in known ||
+        raise ArgumentError, """
+        unknown #{what} #{inspect(key)}.
+
+        Expected any of: #{Enum.map_join(known, ", ", &inspect/1)}.
+        """
+    end)
+  end
+
+  @spec to_string_or_nil(term()) :: String.t() | nil
+  def to_string_or_nil(nil), do: nil
+  def to_string_or_nil(value) when is_binary(value), do: value
+  def to_string_or_nil(value), do: to_string(value)
+
+  @spec drop_nils(map()) :: map()
+  def drop_nils(map), do: map |> Enum.reject(fn {_key, value} -> is_nil(value) end) |> Map.new()
 end
