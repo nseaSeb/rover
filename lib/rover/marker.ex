@@ -201,7 +201,7 @@ defmodule Rover.Marker do
   end
 
   defp coord_from(source, opts),
-    do: source |> Mapping.coord_input(opts, "marker") |> Geo.coord!()
+    do: source |> Mapping.coord_input(opts, nil) |> Geo.coord!()
 
   defp extract(source, field, opts), do: Mapping.extract(source, field, opts, @default_mapping)
 

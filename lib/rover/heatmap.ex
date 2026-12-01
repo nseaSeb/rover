@@ -156,7 +156,7 @@ defmodule Rover.Heatmap do
   # Mapped like a marker's, and for the same reason: a density query names its
   # columns whatever the schema names them.
   defp coord_of(source, opts),
-    do: source |> Mapping.coord_input(opts, "heatmap") |> Geo.coord()
+    do: source |> Mapping.coord_input(opts, "heatmap", :merge) |> Geo.coord()
 
   defp weight(source, opts) do
     case read_weight(source, opts) do
@@ -171,6 +171,12 @@ defmodule Rover.Heatmap do
     end
   end
 
-  defp read_weight(source, opts),
-    do: Mapping.extract(source, :weight, opts, @default_mapping)
+  # Not Mapping.extract/5: an unmapped weight has always skipped `false` as well
+  # as `nil` on its way to the next key, and to 1.0.
+  defp read_weight(source, opts) do
+    case Keyword.fetch(opts, :weight) do
+      {:ok, accessor} -> Mapping.read(source, accessor, "heatmap :weight")
+      :error -> Enum.find_value(@default_mapping[:weight], &Map.get(source, &1))
+    end
+  end
 end

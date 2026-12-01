@@ -48,10 +48,10 @@ defmodule Rover.Mapping do
   Reads `field` from `source`: through its accessor when `opts` maps it, else
   from the first of its `defaults` keys holding something other than `nil`.
   """
-  @spec extract(map(), atom(), keyword(), keyword()) :: term()
-  def extract(source, field, opts, defaults) do
+  @spec extract(map(), atom(), keyword(), keyword(), String.t()) :: term()
+  def extract(source, field, opts, defaults, subject \\ "field") do
     case Keyword.fetch(opts, field) do
-      {:ok, accessor} -> read(source, accessor)
+      {:ok, accessor} -> read(source, accessor, subject)
       :error -> first_present(source, Keyword.fetch!(defaults, field))
     end
   end
@@ -99,22 +99,28 @@ defmodule Rover.Mapping do
 
   Mapping one axis must not stop the other being read from its usual key:
   `lat: :latitude` on a `%{latitude: _, lon: _}` should still find `:lon`.
+
+  `:both` says what two mapped axes become: a `{lat, lon}` tuple, or merged over
+  the source like one, so its own keys are still a fallback.
   """
-  @spec coord_input(map(), keyword(), String.t()) :: term()
-  def coord_input(source, opts, noun) do
+  @spec coord_input(map(), keyword(), String.t() | nil, :tuple | :merge) :: term()
+  def coord_input(source, opts, noun, both \\ :tuple) do
     overrides =
       for field <- [:lat, :lon],
           accessor = Keyword.get(opts, field),
           not is_nil(accessor),
           into: %{},
-          do: {field, read(source, accessor, "#{noun} #{inspect(field)}")}
+          do: {field, read(source, accessor, accessor_subject(noun, field))}
 
-    case map_size(overrides) do
-      0 -> source
-      2 -> {overrides.lat, overrides.lon}
-      1 -> source |> plain() |> Map.merge(overrides)
+    case {map_size(overrides), both} do
+      {0, _} -> source
+      {2, :tuple} -> {overrides.lat, overrides.lon}
+      _ -> source |> plain() |> Map.merge(overrides)
     end
   end
+
+  defp accessor_subject(nil, _field), do: "field"
+  defp accessor_subject(noun, field), do: "#{noun} #{inspect(field)}"
 
   defp plain(source) when is_struct(source), do: Map.from_struct(source)
   defp plain(source), do: source
