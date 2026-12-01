@@ -24,364 +24,6 @@ function round(value) {
   return Math.round(value * 1e7) / 1e7;
 }
 
-// js/styles.js
-import Style from "ol/style/Style.js";
-import Circle from "ol/style/Circle.js";
-import Icon from "ol/style/Icon.js";
-import Text from "ol/style/Text.js";
-import Fill from "ol/style/Fill.js";
-import Stroke from "ol/style/Stroke.js";
-var DEFAULT_COLOR = "#e11d48";
-var EMOJI_PX = 22;
-var cache = /* @__PURE__ */ new Map();
-var CACHE_LIMIT = 512;
-function styleFor(marker) {
-  const key = [
-    marker.emoji || "",
-    marker.icon || "",
-    marker.color || DEFAULT_COLOR,
-    marker.scale || 1,
-    marker.label || "",
-    (marker.anchor || DEFAULT_ANCHOR).join(","),
-    marker.rotation || 0,
-    marker.opacity ?? 1
-  ].join("|");
-  let style = cache.get(key);
-  if (!style) {
-    style = buildStyle(marker);
-    if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value);
-    cache.set(key, style);
-  }
-  return style;
-}
-function buildStyle(marker) {
-  const scale = marker.scale || 1;
-  const styles = marker.emoji ? [new Style({ text: emojiText(marker.emoji, scale) })] : [new Style({ image: pinImage(marker, scale) })];
-  if (marker.label) {
-    const label = labelText(marker.label);
-    if (marker.emoji) {
-      styles.push(new Style({ text: label }));
-    } else {
-      styles[0].setText(label);
-    }
-  }
-  return styles;
-}
-var DEFAULT_ANCHOR = [0.5, 1];
-function pinImage(marker, scale) {
-  return new Icon({
-    src: marker.icon || pinDataUri(marker.color || DEFAULT_COLOR),
-    anchor: marker.anchor || DEFAULT_ANCHOR,
-    // A marker is the thing being labelled: hiding the pin to make room for
-    // text would be backwards. It still takes part as an obstacle, so labels
-    // move out of its way. Ignored entirely unless the layer declutters.
-    declutterMode: "obstacle",
-    scale,
-    // Degrees on the server, where a heading is a human number; radians here.
-    rotation: (marker.rotation || 0) * Math.PI / 180,
-    opacity: marker.opacity ?? 1
-  });
-}
-function emojiText(emoji, scale) {
-  return new Text({
-    text: emoji,
-    font: `${Math.round(EMOJI_PX * scale)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`,
-    // Text, but a marker: an emoji is the pin, not a label about one, so it is
-    // an obstacle like every other marker image rather than something to hide.
-    declutterMode: "obstacle",
-    // Sit the glyph on the coordinate the way a pin's tip does.
-    textBaseline: "bottom",
-    offsetY: 4
-  });
-}
-function labelText(text) {
-  return new Text({
-    text,
-    font: "500 12px ui-sans-serif, system-ui, -apple-system, sans-serif",
-    offsetY: 8,
-    textBaseline: "top",
-    fill: new Fill({ color: "#111827" }),
-    // A halo rather than a background box: legible over any tile, without
-    // drawing a rectangle over the map.
-    stroke: new Stroke({ color: "rgba(255, 255, 255, 0.92)", width: 3 }),
-    overflow: true
-  });
-}
-function pinDataUri(color) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="36" viewBox="0 0 26 36">
-<path d="M13 35.5S25.2 21.6 25.2 13A12.2 12.2 0 1 0 .8 13c0 8.6 12.2 22.5 12.2 22.5z" fill="${color}" stroke="rgba(0,0,0,0.22)" stroke-width="1"/>
-<circle cx="13" cy="12.8" r="4.4" fill="#ffffff" fill-opacity="0.92"/>
-</svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-var clusterCache = /* @__PURE__ */ new Map();
-var CLUSTER_COLOR = "#2563eb";
-function clusterStyle(count) {
-  let style = clusterCache.get(count);
-  if (!style) {
-    const radius = Math.min(28, 12 + Math.log2(count) * 3);
-    style = new Style({
-      image: new Circle({
-        radius,
-        fill: new Fill({ color: withAlpha(CLUSTER_COLOR, 0.85) }),
-        stroke: new Stroke({ color: "rgba(255, 255, 255, 0.9)", width: 2 }),
-        // A group is a marker like any other, and hiding one would take a dozen
-        // markers off the map at once.
-        declutterMode: "obstacle"
-      }),
-      text: new Text({
-        text: String(count),
-        font: "600 12px ui-sans-serif, system-ui, -apple-system, sans-serif",
-        fill: new Fill({ color: "#ffffff" }),
-        // The count is part of the circle: a group drawn without its number is
-        // a blue dot meaning nothing.
-        declutterMode: "obstacle"
-      })
-    });
-    if (clusterCache.size >= CACHE_LIMIT) clusterCache.delete(clusterCache.keys().next().value);
-    clusterCache.set(count, style);
-  }
-  return style;
-}
-function withAlpha(hex, alpha) {
-  const digits = hex.slice(1);
-  return [
-    parseInt(digits.slice(0, 2), 16),
-    parseInt(digits.slice(2, 4), 16),
-    parseInt(digits.slice(4, 6), 16),
-    alpha
-  ];
-}
-
-// js/popups.js
-var GAP_PX = 8;
-var SHAPE_OFFSET_PX = 12;
-var PIN_FALLBACK = { above: 36 + GAP_PX, below: GAP_PX };
-var Popups = class {
-  constructor(rootEl, roverMap) {
-    this.root = rootEl;
-    this.roverMap = roverMap;
-    this.current = null;
-    roverMap.observe("markerClick", ({ id }) => this.open("marker", id));
-    roverMap.observe(
-      "shapeClick",
-      ({ id, lat, lon }) => this.open("shape", id, project(lat, lon))
-    );
-    roverMap.observe("clusterClick", () => this.close());
-    roverMap.observe("shapeTranslateStart", ({ ids }) => {
-      if (this.current?.kind === "shape" && ids.some((id) => String(id) === this.current.id)) {
-        this.close();
-      }
-    });
-    roverMap.observe("mapClick", () => this.close());
-    roverMap.observe("sourceShapeClick", () => this.close());
-    this.onPostrender = () => this.position();
-    roverMap.map.on("postrender", this.onPostrender);
-    this.onKeydown = (event) => {
-      if (event.key === "Escape") this.close();
-    };
-    document.addEventListener("keydown", this.onKeydown);
-    this.onClick = (event) => {
-      if (event.target.closest("[data-rover-popup-close]")) this.close();
-    };
-    this.root.addEventListener("click", this.onClick);
-  }
-  open(kind, id, coordinate) {
-    const key = `${kind}:${id}`;
-    const node = this.nodeFor(key);
-    const opener = keyboardOpener(document.activeElement);
-    this.close();
-    if (!node) return;
-    this.current = { kind, id: String(id), key, coordinate };
-    node.hidden = false;
-    this.position();
-    if (opener && this.current) {
-      this.returnFocusTo = opener;
-      focusInto(node);
-    }
-  }
-  close() {
-    if (!this.current) return;
-    const node = this.nodeFor(this.current.key);
-    const held = Boolean(node && node.contains(document.activeElement));
-    if (node) node.hidden = true;
-    this.current = null;
-    if (held && this.returnFocusTo && this.returnFocusTo.isConnected) {
-      this.returnFocusTo.focus();
-    }
-    this.returnFocusTo = null;
-  }
-  /**
-   * Where the open popup should point, in map coordinates.
-   *
-   * A marker is read from its *feature*, not from the marker the server sent: a
-   * drag moves the geometry on the client while the server's lat/lon stays put, and
-   * the popup should follow the pin the user is holding.
-   *
-   * A shape is anchored where it was clicked. Pointing at the centroid of a long
-   * route or a large parcel would point at nothing the user did.
-   */
-  anchor() {
-    if (!this.current) return null;
-    if (this.current.kind === "marker") {
-      const feature = this.roverMap.markerLayer.featureById(this.current.id);
-      return feature ? feature.getGeometry().getCoordinates() : null;
-    }
-    return this.roverMap.shapeLayer.entries.has(this.current.id) ? this.current.coordinate : null;
-  }
-  position() {
-    if (!this.current) return;
-    const node = this.nodeFor(this.current.key);
-    const coordinate = this.anchor();
-    if (!node || !coordinate) return this.close();
-    const pixel = this.roverMap.map.getPixelFromCoordinate(coordinate);
-    if (!pixel) return;
-    const { above, below: under } = this.current.kind === "marker" ? this.markerOffsets() : { above: SHAPE_OFFSET_PX, below: GAP_PX };
-    const [x, y] = pixel;
-    const below = y - above - node.offsetHeight < 0;
-    node.classList.toggle("rover-popup--below", below);
-    node.style.left = `${Math.round(x)}px`;
-    node.style.top = `${Math.round(below ? y + under : y - above)}px`;
-  }
-  /**
-   * How much of the current marker's image sits above its coordinate, and how
-   * much below — each plus the gap — so the popup clears the image whatever its
-   * anchor. Read off the style rather than assumed: an `:icon` is any size, and
-   * says with `:anchor` where on it the coordinate sits.
-   */
-  markerOffsets() {
-    const marker = this.roverMap.markerLayer.markerById(this.current.id);
-    if (!marker) return PIN_FALLBACK;
-    if (marker.emoji) {
-      return { above: Math.round(EMOJI_PX * (marker.scale || 1)) + GAP_PX, below: GAP_PX };
-    }
-    const image = styleFor(marker)[0].getImage();
-    const anchor2 = image && image.getAnchor();
-    const size = image && image.getSize();
-    if (!anchor2 || !size) return PIN_FALLBACK;
-    const scale = image.getScaleArray()[1];
-    const [x, y] = anchor2;
-    const [width, height] = size;
-    const rotation = image.getRotation();
-    const sin = Math.sin(rotation);
-    const cos = Math.cos(rotation);
-    const offsets = [
-      [-x, -y],
-      [width - x, -y],
-      [width - x, height - y],
-      [-x, height - y]
-    ].map(([cornerX, cornerY]) => cornerX * sin + cornerY * cos);
-    return {
-      above: -Math.min(...offsets) * scale + GAP_PX,
-      below: Math.max(...offsets) * scale + GAP_PX
-    };
-  }
-  /**
-   * Called after LiveView patches the element.
-   *
-   * `hidden` is a static attribute in the HEEx template, so morphdom restores it
-   * on every patch that re-renders the comprehension — an open popup silently
-   * disappears while this class still believes it is open. Re-assert it.
-   */
-  refresh() {
-    if (!this.current) return;
-    const node = this.nodeFor(this.current.key);
-    if (!node) return this.close();
-    node.hidden = false;
-    this.position();
-  }
-  nodeFor(key) {
-    return this.root.querySelector(`[data-rover-popup-for="${cssEscape(key)}"]`);
-  }
-  destroy() {
-    document.removeEventListener("keydown", this.onKeydown);
-    this.root.removeEventListener("click", this.onClick);
-    this.roverMap.map.un("postrender", this.onPostrender);
-  }
-};
-function keyboardOpener(active) {
-  if (!active || !active.closest) return null;
-  return active.closest("[data-rover-focus]");
-}
-function focusInto(node) {
-  const focusable = node.querySelector(
-    "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-  );
-  (focusable || node).focus();
-}
-function cssEscape(value) {
-  return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"');
-}
-
-// js/rover_map.js
-import Map4 from "ol/Map.js";
-import View2 from "ol/View.js";
-import Overlay from "ol/Overlay.js";
-import TileLayer3 from "ol/layer/Tile.js";
-import Attribution from "ol/control/Attribution.js";
-import FullScreen from "ol/control/FullScreen.js";
-import Rotate from "ol/control/Rotate.js";
-import ScaleLine from "ol/control/ScaleLine.js";
-import Zoom from "ol/control/Zoom.js";
-import Kinetic from "ol/Kinetic.js";
-import { never, primaryAction as primaryAction2 } from "ol/events/condition.js";
-import DoubleClickZoom from "ol/interaction/DoubleClickZoom.js";
-import DragPan from "ol/interaction/DragPan.js";
-import DragRotate from "ol/interaction/DragRotate.js";
-import DragZoom from "ol/interaction/DragZoom.js";
-import Draw from "ol/interaction/Draw.js";
-import KeyboardPan from "ol/interaction/KeyboardPan.js";
-import KeyboardZoom from "ol/interaction/KeyboardZoom.js";
-import Modify from "ol/interaction/Modify.js";
-import MouseWheelZoom from "ol/interaction/MouseWheelZoom.js";
-import PinchRotate from "ol/interaction/PinchRotate.js";
-import PinchZoom from "ol/interaction/PinchZoom.js";
-import Snap from "ol/interaction/Snap.js";
-import Translate from "ol/interaction/Translate.js";
-import { createEmpty as createEmpty2, extend as extend2 } from "ol/extent.js";
-
-// js/draw.js
-import VectorLayer from "ol/layer/Vector.js";
-import VectorSource from "ol/source/Vector.js";
-import Circle2 from "ol/style/Circle.js";
-import Fill2 from "ol/style/Fill.js";
-import Stroke2 from "ol/style/Stroke.js";
-import Style2 from "ol/style/Style.js";
-var PENDING_COLOR = "#2563eb";
-var TYPES = /* @__PURE__ */ new Set(["Point", "LineString", "Polygon"]);
-function drawTypeFor(type) {
-  return TYPES.has(type) ? type : null;
-}
-var DrawLayer = class {
-  constructor() {
-    this.source = new VectorSource({ wrapX: false });
-    this.layer = new VectorLayer({
-      source: this.source,
-      // Above the shapes it is about to become one of, below the markers.
-      zIndex: 6,
-      style: pendingStyle()
-    });
-  }
-  clear() {
-    this.source.clear();
-  }
-  dispose() {
-    this.source.clear();
-  }
-};
-function pendingStyle() {
-  return new Style2({
-    stroke: new Stroke2({ color: PENDING_COLOR, width: 2, lineDash: [6, 5] }),
-    fill: new Fill2({ color: [37, 99, 235, 0.08] }),
-    // A drawn Point has no stroke or fill to show.
-    image: new Circle2({
-      radius: 5,
-      fill: new Fill2({ color: PENDING_COLOR }),
-      stroke: new Stroke2({ color: "rgba(255, 255, 255, 0.9)", width: 2 })
-    })
-  });
-}
-
 // js/gestures.js
 import { primaryAction } from "ol/events/condition.js";
 import DragBox from "ol/interaction/DragBox.js";
@@ -630,6 +272,364 @@ var ShapeTranslate = class extends PointerInteraction {
     this.onFinish();
   }
 };
+
+// js/styles.js
+import Style from "ol/style/Style.js";
+import Circle from "ol/style/Circle.js";
+import Icon from "ol/style/Icon.js";
+import Text from "ol/style/Text.js";
+import Fill from "ol/style/Fill.js";
+import Stroke from "ol/style/Stroke.js";
+var DEFAULT_COLOR = "#e11d48";
+var EMOJI_PX = 22;
+var cache = /* @__PURE__ */ new Map();
+var CACHE_LIMIT = 512;
+function styleFor(marker) {
+  const key = [
+    marker.emoji || "",
+    marker.icon || "",
+    marker.color || DEFAULT_COLOR,
+    marker.scale || 1,
+    marker.label || "",
+    (marker.anchor || DEFAULT_ANCHOR).join(","),
+    marker.rotation || 0,
+    marker.opacity ?? 1
+  ].join("|");
+  let style = cache.get(key);
+  if (!style) {
+    style = buildStyle(marker);
+    if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value);
+    cache.set(key, style);
+  }
+  return style;
+}
+function buildStyle(marker) {
+  const scale = marker.scale || 1;
+  const styles = marker.emoji ? [new Style({ text: emojiText(marker.emoji, scale) })] : [new Style({ image: pinImage(marker, scale) })];
+  if (marker.label) {
+    const label = labelText(marker.label);
+    if (marker.emoji) {
+      styles.push(new Style({ text: label }));
+    } else {
+      styles[0].setText(label);
+    }
+  }
+  return styles;
+}
+var DEFAULT_ANCHOR = [0.5, 1];
+function pinImage(marker, scale) {
+  return new Icon({
+    src: marker.icon || pinDataUri(marker.color || DEFAULT_COLOR),
+    anchor: marker.anchor || DEFAULT_ANCHOR,
+    // A marker is the thing being labelled: hiding the pin to make room for
+    // text would be backwards. It still takes part as an obstacle, so labels
+    // move out of its way. Ignored entirely unless the layer declutters.
+    declutterMode: "obstacle",
+    scale,
+    // Degrees on the server, where a heading is a human number; radians here.
+    rotation: (marker.rotation || 0) * Math.PI / 180,
+    opacity: marker.opacity ?? 1
+  });
+}
+function emojiText(emoji, scale) {
+  return new Text({
+    text: emoji,
+    font: `${Math.round(EMOJI_PX * scale)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`,
+    // Text, but a marker: an emoji is the pin, not a label about one, so it is
+    // an obstacle like every other marker image rather than something to hide.
+    declutterMode: "obstacle",
+    // Sit the glyph on the coordinate the way a pin's tip does.
+    textBaseline: "bottom",
+    offsetY: 4
+  });
+}
+function labelText(text) {
+  return new Text({
+    text,
+    font: "500 12px ui-sans-serif, system-ui, -apple-system, sans-serif",
+    offsetY: 8,
+    textBaseline: "top",
+    fill: new Fill({ color: "#111827" }),
+    // A halo rather than a background box: legible over any tile, without
+    // drawing a rectangle over the map.
+    stroke: new Stroke({ color: "rgba(255, 255, 255, 0.92)", width: 3 }),
+    overflow: true
+  });
+}
+function pinDataUri(color) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="36" viewBox="0 0 26 36">
+<path d="M13 35.5S25.2 21.6 25.2 13A12.2 12.2 0 1 0 .8 13c0 8.6 12.2 22.5 12.2 22.5z" fill="${color}" stroke="rgba(0,0,0,0.22)" stroke-width="1"/>
+<circle cx="13" cy="12.8" r="4.4" fill="#ffffff" fill-opacity="0.92"/>
+</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+var clusterCache = /* @__PURE__ */ new Map();
+var CLUSTER_COLOR = "#2563eb";
+function clusterStyle(count) {
+  let style = clusterCache.get(count);
+  if (!style) {
+    const radius = Math.min(28, 12 + Math.log2(count) * 3);
+    style = new Style({
+      image: new Circle({
+        radius,
+        fill: new Fill({ color: withAlpha(CLUSTER_COLOR, 0.85) }),
+        stroke: new Stroke({ color: "rgba(255, 255, 255, 0.9)", width: 2 }),
+        // A group is a marker like any other, and hiding one would take a dozen
+        // markers off the map at once.
+        declutterMode: "obstacle"
+      }),
+      text: new Text({
+        text: String(count),
+        font: "600 12px ui-sans-serif, system-ui, -apple-system, sans-serif",
+        fill: new Fill({ color: "#ffffff" }),
+        // The count is part of the circle: a group drawn without its number is
+        // a blue dot meaning nothing.
+        declutterMode: "obstacle"
+      })
+    });
+    if (clusterCache.size >= CACHE_LIMIT) clusterCache.delete(clusterCache.keys().next().value);
+    clusterCache.set(count, style);
+  }
+  return style;
+}
+function withAlpha(hex, alpha) {
+  const digits = hex.slice(1);
+  return [
+    parseInt(digits.slice(0, 2), 16),
+    parseInt(digits.slice(2, 4), 16),
+    parseInt(digits.slice(4, 6), 16),
+    alpha
+  ];
+}
+
+// js/popups.js
+var GAP_PX = 8;
+var SHAPE_OFFSET_PX = 12;
+var PIN_FALLBACK = { above: 36 + GAP_PX, below: GAP_PX };
+var Popups = class {
+  constructor(rootEl, roverMap) {
+    this.root = rootEl;
+    this.roverMap = roverMap;
+    this.current = null;
+    roverMap.observe("markerClick", ({ id }) => this.open("marker", id));
+    roverMap.observe(
+      "shapeClick",
+      ({ id, lat, lon }) => this.open("shape", id, project(lat, lon))
+    );
+    roverMap.observe("clusterClick", () => this.close());
+    roverMap.observe("shapeTranslateStart", ({ ids }) => {
+      if (this.current?.kind === "shape" && ids.some((id) => String(id) === this.current.id)) {
+        this.close();
+      }
+    });
+    roverMap.observe("mapClick", () => this.close());
+    roverMap.observe("sourceShapeClick", () => this.close());
+    this.onPostrender = () => this.position();
+    roverMap.map.on("postrender", this.onPostrender);
+    this.onKeydown = (event) => {
+      if (event.key === "Escape" && !isTextEntry(event.target)) this.close();
+    };
+    document.addEventListener("keydown", this.onKeydown);
+    this.onClick = (event) => {
+      if (event.target.closest("[data-rover-popup-close]")) this.close();
+    };
+    this.root.addEventListener("click", this.onClick);
+  }
+  open(kind, id, coordinate) {
+    const key = `${kind}:${id}`;
+    const node = this.nodeFor(key);
+    const opener = keyboardOpener(document.activeElement);
+    this.close();
+    if (!node) return;
+    this.current = { kind, id: String(id), key, coordinate };
+    node.hidden = false;
+    this.position();
+    if (opener && this.current) {
+      this.returnFocusTo = opener;
+      focusInto(node);
+    }
+  }
+  close() {
+    if (!this.current) return;
+    const node = this.nodeFor(this.current.key);
+    const held = Boolean(node && node.contains(document.activeElement));
+    if (node) node.hidden = true;
+    this.current = null;
+    if (held && this.returnFocusTo && this.returnFocusTo.isConnected) {
+      this.returnFocusTo.focus();
+    }
+    this.returnFocusTo = null;
+  }
+  /**
+   * Where the open popup should point, in map coordinates.
+   *
+   * A marker is read from its *feature*, not from the marker the server sent: a
+   * drag moves the geometry on the client while the server's lat/lon stays put, and
+   * the popup should follow the pin the user is holding.
+   *
+   * A shape is anchored where it was clicked. Pointing at the centroid of a long
+   * route or a large parcel would point at nothing the user did.
+   */
+  anchor() {
+    if (!this.current) return null;
+    if (this.current.kind === "marker") {
+      const feature = this.roverMap.markerLayer.featureById(this.current.id);
+      return feature ? feature.getGeometry().getCoordinates() : null;
+    }
+    return this.roverMap.shapeLayer.entries.has(this.current.id) ? this.current.coordinate : null;
+  }
+  position() {
+    if (!this.current) return;
+    const node = this.nodeFor(this.current.key);
+    const coordinate = this.anchor();
+    if (!node || !coordinate) return this.close();
+    const pixel = this.roverMap.map.getPixelFromCoordinate(coordinate);
+    if (!pixel) return;
+    const { above, below: under } = this.current.kind === "marker" ? this.markerOffsets() : { above: SHAPE_OFFSET_PX, below: GAP_PX };
+    const [x, y] = pixel;
+    const below = y - above - node.offsetHeight < 0;
+    node.classList.toggle("rover-popup--below", below);
+    node.style.left = `${Math.round(x)}px`;
+    node.style.top = `${Math.round(below ? y + under : y - above)}px`;
+  }
+  /**
+   * How much of the current marker's image sits above its coordinate, and how
+   * much below — each plus the gap — so the popup clears the image whatever its
+   * anchor. Read off the style rather than assumed: an `:icon` is any size, and
+   * says with `:anchor` where on it the coordinate sits.
+   */
+  markerOffsets() {
+    const marker = this.roverMap.markerLayer.markerById(this.current.id);
+    if (!marker) return PIN_FALLBACK;
+    if (marker.emoji) {
+      return { above: Math.round(EMOJI_PX * (marker.scale || 1)) + GAP_PX, below: GAP_PX };
+    }
+    const image = styleFor(marker)[0].getImage();
+    const anchor2 = image && image.getAnchor();
+    const size = image && image.getSize();
+    if (!anchor2 || !size) return PIN_FALLBACK;
+    const scale = image.getScaleArray()[1];
+    const [x, y] = anchor2;
+    const [width, height] = size;
+    const rotation = image.getRotation();
+    const sin = Math.sin(rotation);
+    const cos = Math.cos(rotation);
+    const offsets = [
+      [-x, -y],
+      [width - x, -y],
+      [width - x, height - y],
+      [-x, height - y]
+    ].map(([cornerX, cornerY]) => cornerX * sin + cornerY * cos);
+    return {
+      above: -Math.min(...offsets) * scale + GAP_PX,
+      below: Math.max(...offsets) * scale + GAP_PX
+    };
+  }
+  /**
+   * Called after LiveView patches the element.
+   *
+   * `hidden` is a static attribute in the HEEx template, so morphdom restores it
+   * on every patch that re-renders the comprehension — an open popup silently
+   * disappears while this class still believes it is open. Re-assert it.
+   */
+  refresh() {
+    if (!this.current) return;
+    const node = this.nodeFor(this.current.key);
+    if (!node) return this.close();
+    node.hidden = false;
+    this.position();
+  }
+  nodeFor(key) {
+    return this.root.querySelector(`[data-rover-popup-for="${cssEscape(key)}"]`);
+  }
+  destroy() {
+    document.removeEventListener("keydown", this.onKeydown);
+    this.root.removeEventListener("click", this.onClick);
+    this.roverMap.map.un("postrender", this.onPostrender);
+  }
+};
+function keyboardOpener(active) {
+  if (!active || !active.closest) return null;
+  return active.closest("[data-rover-focus]");
+}
+function focusInto(node) {
+  const focusable = node.querySelector(
+    "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
+  );
+  (focusable || node).focus();
+}
+function cssEscape(value) {
+  return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"');
+}
+
+// js/rover_map.js
+import Map4 from "ol/Map.js";
+import View2 from "ol/View.js";
+import Overlay from "ol/Overlay.js";
+import TileLayer3 from "ol/layer/Tile.js";
+import Attribution from "ol/control/Attribution.js";
+import FullScreen from "ol/control/FullScreen.js";
+import Rotate from "ol/control/Rotate.js";
+import ScaleLine from "ol/control/ScaleLine.js";
+import Zoom from "ol/control/Zoom.js";
+import Kinetic from "ol/Kinetic.js";
+import { never, primaryAction as primaryAction2 } from "ol/events/condition.js";
+import DoubleClickZoom from "ol/interaction/DoubleClickZoom.js";
+import DragPan from "ol/interaction/DragPan.js";
+import DragRotate from "ol/interaction/DragRotate.js";
+import DragZoom from "ol/interaction/DragZoom.js";
+import Draw from "ol/interaction/Draw.js";
+import KeyboardPan from "ol/interaction/KeyboardPan.js";
+import KeyboardZoom from "ol/interaction/KeyboardZoom.js";
+import Modify from "ol/interaction/Modify.js";
+import MouseWheelZoom from "ol/interaction/MouseWheelZoom.js";
+import PinchRotate from "ol/interaction/PinchRotate.js";
+import PinchZoom from "ol/interaction/PinchZoom.js";
+import Snap from "ol/interaction/Snap.js";
+import Translate from "ol/interaction/Translate.js";
+import { createEmpty as createEmpty2, extend as extend2 } from "ol/extent.js";
+
+// js/draw.js
+import VectorLayer from "ol/layer/Vector.js";
+import VectorSource from "ol/source/Vector.js";
+import Circle2 from "ol/style/Circle.js";
+import Fill2 from "ol/style/Fill.js";
+import Stroke2 from "ol/style/Stroke.js";
+import Style2 from "ol/style/Style.js";
+var PENDING_COLOR = "#2563eb";
+var TYPES = /* @__PURE__ */ new Set(["Point", "LineString", "Polygon"]);
+function drawTypeFor(type) {
+  return TYPES.has(type) ? type : null;
+}
+var DrawLayer = class {
+  constructor() {
+    this.source = new VectorSource({ wrapX: false });
+    this.layer = new VectorLayer({
+      source: this.source,
+      // Above the shapes it is about to become one of, below the markers.
+      zIndex: 6,
+      style: pendingStyle()
+    });
+  }
+  clear() {
+    this.source.clear();
+  }
+  dispose() {
+    this.source.clear();
+  }
+};
+function pendingStyle() {
+  return new Style2({
+    stroke: new Stroke2({ color: PENDING_COLOR, width: 2, lineDash: [6, 5] }),
+    fill: new Fill2({ color: [37, 99, 235, 0.08] }),
+    // A drawn Point has no stroke or fill to show.
+    image: new Circle2({
+      radius: 5,
+      fill: new Fill2({ color: PENDING_COLOR }),
+      stroke: new Stroke2({ color: "rgba(255, 255, 255, 0.9)", width: 2 })
+    })
+  });
+}
 
 // js/heatmap.js
 import Feature from "ol/Feature.js";
@@ -13394,7 +13394,7 @@ var RoverMap = class {
     this.modify.on("modifyend", (event) => {
       event.features.forEach((feature) => {
         const shape = this.shapeLayer.shapeFor(feature);
-        if (!shape) return;
+        if (!shape || !this.shapeLayer.isCurrent(feature)) return;
         this.shapeLayer.forgetRev(feature);
         const geometry = format.writeGeometryObject(feature.getGeometry(), {
           decimals: 7

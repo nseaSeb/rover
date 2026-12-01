@@ -1563,21 +1563,252 @@ function round(value) {
   return Math.round(value * 1e7) / 1e7;
 }
 
-// node_modules/ol/asserts.js
-function assert(assertion, errorMessage) {
-  if (!assertion) {
-    throw new Error(errorMessage);
+// node_modules/ol/events/EventType.js
+var EventType_default = {
+  /**
+   * Generic change event. Triggered when the revision counter is increased.
+   * @event module:ol/events/Event~BaseEvent#change
+   * @api
+   */
+  CHANGE: "change",
+  /**
+   * Generic error event. Triggered when an error occurs.
+   * @event module:ol/events/Event~BaseEvent#error
+   * @api
+   */
+  ERROR: "error",
+  BLUR: "blur",
+  CLEAR: "clear",
+  CONTEXTMENU: "contextmenu",
+  CLICK: "click",
+  DBLCLICK: "dblclick",
+  DRAGENTER: "dragenter",
+  DRAGOVER: "dragover",
+  DROP: "drop",
+  FOCUS: "focus",
+  KEYDOWN: "keydown",
+  KEYPRESS: "keypress",
+  KEYUP: "keyup",
+  LOAD: "load",
+  RESIZE: "resize",
+  TOUCHMOVE: "touchmove",
+  WHEEL: "wheel"
+};
+
+// node_modules/ol/MapBrowserEventType.js
+var MapBrowserEventType_default = {
+  /**
+   * A true single click with no dragging and no double click. Note that this
+   * event is delayed by 250 ms to ensure that it is not a double click.
+   * @event module:ol/MapBrowserEvent~MapBrowserEvent#singleclick
+   * @api
+   */
+  SINGLECLICK: "singleclick",
+  /**
+   * A click with no dragging. A double click will fire two of this.
+   * @event module:ol/MapBrowserEvent~MapBrowserEvent#click
+   * @api
+   */
+  CLICK: EventType_default.CLICK,
+  /**
+   * A true double click, with no dragging.
+   * @event module:ol/MapBrowserEvent~MapBrowserEvent#dblclick
+   * @api
+   */
+  DBLCLICK: EventType_default.DBLCLICK,
+  /**
+   * Triggered when a pointer is dragged.
+   * @event module:ol/MapBrowserEvent~MapBrowserEvent#pointerdrag
+   * @api
+   */
+  POINTERDRAG: "pointerdrag",
+  /**
+   * Triggered when a pointer is moved. Note that on touch devices this is
+   * triggered when the map is panned, so is not the same as mousemove.
+   * @event module:ol/MapBrowserEvent~MapBrowserEvent#pointermove
+   * @api
+   */
+  POINTERMOVE: "pointermove",
+  POINTERDOWN: "pointerdown",
+  POINTERUP: "pointerup",
+  POINTEROVER: "pointerover",
+  POINTEROUT: "pointerout",
+  POINTERENTER: "pointerenter",
+  POINTERLEAVE: "pointerleave",
+  POINTERCANCEL: "pointercancel"
+};
+
+// node_modules/ol/array.js
+function binarySearch(haystack, needle, comparator) {
+  let mid, cmp;
+  comparator = comparator || ascending;
+  let low = 0;
+  let high = haystack.length;
+  let found = false;
+  while (low < high) {
+    mid = low + (high - low >> 1);
+    cmp = +comparator(haystack[mid], needle);
+    if (cmp < 0) {
+      low = mid + 1;
+    } else {
+      high = mid;
+      found = !cmp;
+    }
+  }
+  return found ? low : ~low;
+}
+function ascending(a, b) {
+  return a > b ? 1 : a < b ? -1 : 0;
+}
+function descending(a, b) {
+  return a < b ? 1 : a > b ? -1 : 0;
+}
+function linearFindNearest(arr, target, direction) {
+  if (arr[0] <= target) {
+    return 0;
+  }
+  const n = arr.length;
+  if (target <= arr[n - 1]) {
+    return n - 1;
+  }
+  if (typeof direction === "function") {
+    for (let i = 1; i < n; ++i) {
+      const candidate = arr[i];
+      if (candidate === target) {
+        return i;
+      }
+      if (candidate < target) {
+        if (direction(target, arr[i - 1], candidate) > 0) {
+          return i - 1;
+        }
+        return i;
+      }
+    }
+    return n - 1;
+  }
+  if (direction > 0) {
+    for (let i = 1; i < n; ++i) {
+      if (arr[i] < target) {
+        return i - 1;
+      }
+    }
+    return n - 1;
+  }
+  if (direction < 0) {
+    for (let i = 1; i < n; ++i) {
+      if (arr[i] <= target) {
+        return i;
+      }
+    }
+    return n - 1;
+  }
+  for (let i = 1; i < n; ++i) {
+    if (arr[i] == target) {
+      return i;
+    }
+    if (arr[i] < target) {
+      if (arr[i - 1] - target < target - arr[i]) {
+        return i - 1;
+      }
+      return i;
+    }
+  }
+  return n - 1;
+}
+function reverseSubArray(arr, begin, end) {
+  while (begin < end) {
+    const tmp = arr[begin];
+    arr[begin] = arr[end];
+    arr[end] = tmp;
+    ++begin;
+    --end;
   }
 }
+function extend2(arr, data) {
+  const extension = Array.isArray(data) ? data : [data];
+  const length = extension.length;
+  for (let i = 0; i < length; i++) {
+    arr[arr.length] = extension[i];
+  }
+}
+function equals3(arr1, arr2) {
+  const len1 = arr1.length;
+  if (len1 !== arr2.length) {
+    return false;
+  }
+  for (let i = 0; i < len1; i++) {
+    if (arr1[i] !== arr2[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+function isSorted(arr, func, strict) {
+  const compare2 = func || ascending;
+  return arr.every(function(currentVal, index) {
+    if (index === 0) {
+      return true;
+    }
+    const res = compare2(arr[index - 1], currentVal);
+    return !(res > 0 || strict && res === 0);
+  });
+}
 
-// node_modules/ol/ImageState.js
-var ImageState_default = {
-  IDLE: 0,
-  LOADING: 1,
-  LOADED: 2,
-  ERROR: 3,
-  EMPTY: 4
-};
+// node_modules/ol/util.js
+function abstract() {
+  throw new Error("Unimplemented abstract method.");
+}
+var uidCounter_ = 0;
+function getUid(obj) {
+  const uidObj = (
+    /** @type {{ol_uid: (string|undefined)}} */
+    /** @type {unknown} */
+    obj
+  );
+  return uidObj.ol_uid || (uidObj.ol_uid = String(++uidCounter_));
+}
+function isThenable(value) {
+  return !!value && typeof value.then === "function" && typeof value.catch === "function";
+}
+
+// node_modules/ol/functions.js
+function TRUE() {
+  return true;
+}
+function FALSE() {
+  return false;
+}
+function VOID() {
+}
+function memoizeOne(fn) {
+  let lastResult;
+  let lastArgs;
+  let lastThis;
+  return function() {
+    const nextArgs = Array.prototype.slice.call(arguments);
+    if (!lastArgs || this !== lastThis || !equals3(nextArgs, lastArgs)) {
+      lastThis = this;
+      lastArgs = nextArgs;
+      lastResult = fn.apply(this, nextArgs);
+    }
+    return lastResult;
+  };
+}
+function toPromise(getter) {
+  function promiseGetter() {
+    let value;
+    try {
+      value = getter();
+    } catch (err) {
+      return Promise.reject(err);
+    }
+    if (isThenable(value)) {
+      return value;
+    }
+    return Promise.resolve(value);
+  }
+  return promiseGetter();
+}
 
 // node_modules/ol/has.js
 var ua = typeof navigator !== "undefined" && typeof navigator.userAgent !== "undefined" ? navigator.userAgent.toLowerCase() : "";
@@ -1603,6 +1834,3704 @@ var PASSIVE_EVENT_LISTENERS = (function() {
   }
   return passive;
 })();
+
+// node_modules/ol/events/condition.js
+function all(var_args) {
+  const conditions = arguments;
+  return function(event) {
+    let pass = true;
+    for (let i = 0, ii = conditions.length; i < ii; ++i) {
+      pass = pass && conditions[i](event);
+      if (!pass) {
+        break;
+      }
+    }
+    return pass;
+  };
+}
+var altKeyOnly = function(mapBrowserEvent) {
+  const originalEvent = mapBrowserEvent.originalEvent;
+  return originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && !originalEvent.shiftKey;
+};
+var altShiftKeysOnly = function(mapBrowserEvent) {
+  const originalEvent = mapBrowserEvent.originalEvent;
+  return originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && originalEvent.shiftKey;
+};
+var focus = function(event) {
+  const targetElement = event.map.getTargetElement();
+  if (!targetElement) {
+    return false;
+  }
+  const rootNode = targetElement.getRootNode();
+  const activeElement = event.map.getOwnerDocument().activeElement;
+  return rootNode instanceof ShadowRoot ? rootNode.host.contains(activeElement) : targetElement.contains(activeElement);
+};
+var focusWithTabindex = function(event) {
+  const targetElement = event.map.getTargetElement();
+  if (!targetElement) {
+    return true;
+  }
+  const rootNode = targetElement.getRootNode();
+  const tabIndexCandidate = rootNode instanceof ShadowRoot ? rootNode.host : targetElement;
+  return tabIndexCandidate.hasAttribute("tabindex") ? focus(event) : true;
+};
+var always = TRUE;
+var mouseActionButton = function(mapBrowserEvent) {
+  const originalEvent = mapBrowserEvent.originalEvent;
+  return "pointerId" in originalEvent && originalEvent.button == 0 && !(WEBKIT && MAC && originalEvent.ctrlKey);
+};
+var never = FALSE;
+var singleClick = function(mapBrowserEvent) {
+  return mapBrowserEvent.type == MapBrowserEventType_default.SINGLECLICK;
+};
+var noModifierKeys = function(mapBrowserEvent) {
+  const originalEvent = (
+    /** @type {KeyboardEvent|MouseEvent|TouchEvent} */
+    mapBrowserEvent.originalEvent
+  );
+  return !originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && !originalEvent.shiftKey;
+};
+var platformModifierKey = function(mapBrowserEvent) {
+  const originalEvent = mapBrowserEvent.originalEvent;
+  return MAC ? originalEvent.metaKey : originalEvent.ctrlKey;
+};
+var shiftKeyOnly = function(mapBrowserEvent) {
+  const originalEvent = mapBrowserEvent.originalEvent;
+  return !originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && originalEvent.shiftKey;
+};
+var targetNotEditable = function(mapBrowserEvent) {
+  const originalEvent = mapBrowserEvent.originalEvent;
+  const tagName = (
+    /** @type {Element} */
+    originalEvent.target.tagName
+  );
+  return tagName !== "INPUT" && tagName !== "SELECT" && tagName !== "TEXTAREA" && // `isContentEditable` is only available on `HTMLElement`, but it may also be a
+  // different type like `SVGElement`.
+  // @ts-ignore
+  !originalEvent.target.isContentEditable;
+};
+var mouseOnly = function(mapBrowserEvent) {
+  const pointerEvent = mapBrowserEvent.originalEvent;
+  return "pointerId" in pointerEvent && pointerEvent.pointerType == "mouse";
+};
+var primaryAction = function(mapBrowserEvent) {
+  const pointerEvent = mapBrowserEvent.originalEvent;
+  return "pointerId" in pointerEvent && pointerEvent.isPrimary && pointerEvent.button === 0;
+};
+
+// node_modules/ol/events/Event.js
+var BaseEvent = class {
+  /**
+   * @param {string} type Type.
+   */
+  constructor(type) {
+    this.propagationStopped;
+    this.defaultPrevented;
+    this.type = type;
+    this.target = null;
+  }
+  /**
+   * Prevent default. This means that no emulated `click`, `singleclick` or `doubleclick` events
+   * will be fired.
+   * @api
+   */
+  preventDefault() {
+    this.defaultPrevented = true;
+  }
+  /**
+   * Stop event propagation.
+   * @api
+   */
+  stopPropagation() {
+    this.propagationStopped = true;
+  }
+};
+var Event_default = BaseEvent;
+
+// node_modules/ol/Disposable.js
+var Disposable = class {
+  constructor() {
+    this.disposed = false;
+  }
+  /**
+   * Clean up.
+   */
+  dispose() {
+    if (!this.disposed) {
+      this.disposed = true;
+      this.disposeInternal();
+    }
+  }
+  /**
+   * Extension point for disposable objects.
+   * @protected
+   */
+  disposeInternal() {
+  }
+};
+var Disposable_default = Disposable;
+
+// node_modules/ol/ObjectEventType.js
+var ObjectEventType_default = {
+  /**
+   * Triggered when a property is changed.
+   * @event module:ol/Object.ObjectEvent#propertychange
+   * @api
+   */
+  PROPERTYCHANGE: "propertychange"
+};
+
+// node_modules/ol/events.js
+function listen(target, type, listener, thisArg, once) {
+  if (once) {
+    const originalListener = listener;
+    listener = function(event) {
+      target.removeEventListener(type, listener);
+      return originalListener.call(thisArg ?? this, event);
+    };
+  } else if (thisArg && thisArg !== target) {
+    listener = listener.bind(thisArg);
+  }
+  const eventsKey = {
+    target,
+    type,
+    listener
+  };
+  target.addEventListener(type, listener);
+  return eventsKey;
+}
+function listenOnce(target, type, listener, thisArg) {
+  return listen(target, type, listener, thisArg, true);
+}
+function unlistenByKey(key) {
+  if (key && key.target) {
+    key.target.removeEventListener(key.type, key.listener);
+    clear(key);
+  }
+}
+
+// node_modules/ol/events/Target.js
+var Target = class extends Disposable_default {
+  /**
+   * @param {*} [target] Default event target for dispatched events.
+   */
+  constructor(target) {
+    super();
+    this.eventTarget_ = target;
+    this.pendingRemovals_ = null;
+    this.dispatching_ = null;
+    this.listeners_ = null;
+  }
+  /**
+   * @param {string} type Type.
+   * @param {import("../events.js").Listener} listener Listener.
+   */
+  addEventListener(type, listener) {
+    if (!type || !listener) {
+      return;
+    }
+    const listeners = this.listeners_ || (this.listeners_ = {});
+    const listenersForType = listeners[type] || (listeners[type] = []);
+    if (!listenersForType.includes(listener)) {
+      listenersForType.push(listener);
+    }
+  }
+  /**
+   * Dispatches an event and calls all listeners listening for events
+   * of this type. The event parameter can either be a string or an
+   * Object with a `type` property.
+   *
+   * @param {import("./Event.js").default|string} event Event object.
+   * @return {boolean|undefined} `false` if anyone called preventDefault on the
+   *     event object or if any of the listeners returned false.
+   * @api
+   */
+  dispatchEvent(event) {
+    const isString = typeof event === "string";
+    const type = isString ? event : event.type;
+    const listeners = this.listeners_ && this.listeners_[type];
+    if (!listeners) {
+      return;
+    }
+    const evt = isString ? new Event_default(event) : (
+      /** @type {Event} */
+      event
+    );
+    if (!evt.target) {
+      evt.target = this.eventTarget_ || this;
+    }
+    const dispatching = this.dispatching_ || (this.dispatching_ = {});
+    const pendingRemovals = this.pendingRemovals_ || (this.pendingRemovals_ = {});
+    if (!(type in dispatching)) {
+      dispatching[type] = 0;
+      pendingRemovals[type] = 0;
+    }
+    ++dispatching[type];
+    let propagate;
+    for (let i = 0, ii = listeners.length; i < ii; ++i) {
+      if ("handleEvent" in listeners[i]) {
+        propagate = /** @type {import("../events.js").ListenerObject} */
+        listeners[i].handleEvent(evt);
+      } else {
+        propagate = /** @type {import("../events.js").ListenerFunction} */
+        listeners[i].call(this, evt);
+      }
+      if (propagate === false || evt.propagationStopped) {
+        propagate = false;
+        break;
+      }
+    }
+    if (--dispatching[type] === 0) {
+      let pr = pendingRemovals[type];
+      delete pendingRemovals[type];
+      while (pr--) {
+        this.removeEventListener(type, VOID);
+      }
+      delete dispatching[type];
+    }
+    return (
+      /** @type {boolean|undefined} */
+      propagate
+    );
+  }
+  /**
+   * Clean up.
+   * @override
+   */
+  disposeInternal() {
+    this.listeners_ && clear(this.listeners_);
+  }
+  /**
+   * Get the listeners for a specified event type. Listeners are returned in the
+   * order that they will be called in.
+   *
+   * @param {string} type Type.
+   * @return {Array<import("../events.js").Listener>|undefined} Listeners.
+   */
+  getListeners(type) {
+    return this.listeners_ && this.listeners_[type] || void 0;
+  }
+  /**
+   * @param {string} [type] Type. If not provided,
+   *     `true` will be returned if this event target has any listeners.
+   * @return {boolean} Has listeners.
+   */
+  hasListener(type) {
+    if (!this.listeners_) {
+      return false;
+    }
+    return type ? type in this.listeners_ : Object.keys(this.listeners_).length > 0;
+  }
+  /**
+   * @param {string} type Type.
+   * @param {import("../events.js").Listener} listener Listener.
+   */
+  removeEventListener(type, listener) {
+    if (!this.listeners_) {
+      return;
+    }
+    const listeners = this.listeners_[type];
+    if (!listeners) {
+      return;
+    }
+    const index = listeners.indexOf(listener);
+    if (index !== -1) {
+      if (this.pendingRemovals_ && type in this.pendingRemovals_) {
+        listeners[index] = VOID;
+        ++this.pendingRemovals_[type];
+      } else {
+        listeners.splice(index, 1);
+        if (listeners.length === 0) {
+          delete this.listeners_[type];
+        }
+      }
+    }
+  }
+};
+var Target_default = Target;
+
+// node_modules/ol/Observable.js
+var Observable = class extends Target_default {
+  constructor() {
+    super();
+    this.on = /** @type {ObservableOnSignature<import("./events.js").EventsKey>} */
+    this.onInternal;
+    this.once = /** @type {ObservableOnSignature<import("./events.js").EventsKey>} */
+    this.onceInternal;
+    this.un = /** @type {ObservableOnSignature<void>} */
+    this.unInternal;
+    this.revision_ = 0;
+  }
+  /**
+   * Increases the revision counter and dispatches a 'change' event.
+   * @api
+   */
+  changed() {
+    ++this.revision_;
+    this.dispatchEvent(EventType_default.CHANGE);
+  }
+  /**
+   * Get the version number for this object.  Each time the object is modified,
+   * its version number will be incremented.
+   * @return {number} Revision.
+   * @api
+   */
+  getRevision() {
+    return this.revision_;
+  }
+  /**
+   * @param {string|Array<string>} type Type.
+   * @param {function((Event|import("./events/Event.js").default)): ?} listener Listener.
+   * @return {import("./events.js").EventsKey|Array<import("./events.js").EventsKey>} Event key.
+   * @protected
+   */
+  onInternal(type, listener) {
+    if (Array.isArray(type)) {
+      const len = type.length;
+      const keys = new Array(len);
+      for (let i = 0; i < len; ++i) {
+        keys[i] = listen(this, type[i], listener);
+      }
+      return keys;
+    }
+    return listen(
+      this,
+      /** @type {string} */
+      type,
+      listener
+    );
+  }
+  /**
+   * @param {string|Array<string>} type Type.
+   * @param {function((Event|import("./events/Event.js").default)): ?} listener Listener.
+   * @return {import("./events.js").EventsKey|Array<import("./events.js").EventsKey>} Event key.
+   * @protected
+   */
+  onceInternal(type, listener) {
+    let key;
+    if (Array.isArray(type)) {
+      const len = type.length;
+      key = new Array(len);
+      for (let i = 0; i < len; ++i) {
+        key[i] = listenOnce(this, type[i], listener);
+      }
+    } else {
+      key = listenOnce(
+        this,
+        /** @type {string} */
+        type,
+        listener
+      );
+    }
+    listener.ol_key = key;
+    return key;
+  }
+  /**
+   * Unlisten for a certain type of event.
+   * @param {string|Array<string>} type Type.
+   * @param {function((Event|import("./events/Event.js").default)): ?} listener Listener.
+   * @protected
+   */
+  unInternal(type, listener) {
+    const key = (
+      /** @type {ListenerWithKey} */
+      listener.ol_key
+    );
+    if (key) {
+      unByKey(key);
+    } else if (Array.isArray(type)) {
+      for (let i = 0, ii = type.length; i < ii; ++i) {
+        this.removeEventListener(type[i], listener);
+      }
+    } else {
+      this.removeEventListener(type, listener);
+    }
+  }
+};
+Observable.prototype.on;
+Observable.prototype.once;
+Observable.prototype.un;
+function unByKey(key) {
+  if (Array.isArray(key)) {
+    for (let i = 0, ii = key.length; i < ii; ++i) {
+      unlistenByKey(key[i]);
+    }
+  } else {
+    unlistenByKey(
+      /** @type {import("./events.js").EventsKey} */
+      key
+    );
+  }
+}
+var Observable_default = Observable;
+
+// node_modules/ol/Object.js
+var ObjectEvent = class extends Event_default {
+  /**
+   * @param {string} type The event type.
+   * @param {string} key The property name.
+   * @param {*} oldValue The old value for `key`.
+   */
+  constructor(type, key, oldValue) {
+    super(type);
+    this.key = key;
+    this.oldValue = oldValue;
+  }
+};
+var BaseObject = class extends Observable_default {
+  /**
+   * @param {NoInfer<Properties>} [values] An object with key-value pairs.
+   */
+  constructor(values) {
+    super();
+    this.on;
+    this.once;
+    this.un;
+    getUid(this);
+    this.values_ = null;
+    if (values !== void 0) {
+      this.setProperties(values);
+    }
+  }
+  /**
+   * Gets a value.
+   * @param {string} key Key name.
+   * @return {*} Value.
+   * @api
+   */
+  get(key) {
+    let value;
+    if (this.values_ && this.values_.hasOwnProperty(key)) {
+      value = this.values_[key];
+    }
+    return value;
+  }
+  /**
+   * Get a list of object property names.
+   * @return {Array<string>} List of property names.
+   * @api
+   */
+  getKeys() {
+    return this.values_ && Object.keys(this.values_) || [];
+  }
+  /**
+   * Get an object of all property names and values.
+   * @return {NoInfer<Properties>} Object.
+   * @api
+   */
+  getProperties() {
+    return (
+      /** @type {NoInfer<Properties>} */
+      this.values_ && Object.assign({}, this.values_) || {}
+    );
+  }
+  /**
+   * Get an object of all property names and values.
+   * @return {Partial<NoInfer<Properties>>?} Object.
+   */
+  getPropertiesInternal() {
+    return this.values_;
+  }
+  /**
+   * @return {boolean} The object has properties.
+   */
+  hasProperties() {
+    return !!this.values_;
+  }
+  /**
+   * @param {string} key Key name.
+   * @param {*} oldValue Old value.
+   */
+  notify(key, oldValue) {
+    let eventType;
+    eventType = `change:${key}`;
+    if (this.hasListener(eventType)) {
+      this.dispatchEvent(new ObjectEvent(eventType, key, oldValue));
+    }
+    eventType = ObjectEventType_default.PROPERTYCHANGE;
+    if (this.hasListener(eventType)) {
+      this.dispatchEvent(new ObjectEvent(eventType, key, oldValue));
+    }
+  }
+  /**
+   * @param {string} key Key name.
+   * @param {import("./events.js").Listener} listener Listener.
+   */
+  addChangeListener(key, listener) {
+    this.addEventListener(`change:${key}`, listener);
+  }
+  /**
+   * @param {string} key Key name.
+   * @param {import("./events.js").Listener} listener Listener.
+   */
+  removeChangeListener(key, listener) {
+    this.removeEventListener(`change:${key}`, listener);
+  }
+  /**
+   * Sets a value.
+   * @param {string} key Key name.
+   * @param {*} value Value.
+   * @param {boolean} [silent] Update without triggering an event.
+   * @api
+   */
+  set(key, value, silent) {
+    const values = (
+      /** @type {Object<string, *>} */
+      this.values_ || (this.values_ = /** @type {Partial<NoInfer<Properties>>} */
+      {})
+    );
+    if (silent) {
+      values[key] = value;
+    } else {
+      const oldValue = values[key];
+      values[key] = value;
+      if (oldValue !== value) {
+        this.notify(key, oldValue);
+      }
+    }
+  }
+  /**
+   * Sets a collection of key-value pairs.  Note that this changes any existing
+   * properties and adds new ones (it does not remove any existing properties).
+   * @param {Partial<NoInfer<Properties>>} values Values.
+   * @param {boolean} [silent] Update without triggering an event.
+   * @api
+   */
+  setProperties(values, silent) {
+    for (const key in values) {
+      this.set(key, values[key], silent);
+    }
+  }
+  /**
+   * Apply any properties from another object without triggering events.
+   * @param {BaseObject} source The source object.
+   * @protected
+   */
+  applyProperties(source) {
+    if (!source.values_) {
+      return;
+    }
+    Object.assign(this.values_ || (this.values_ = {}), source.values_);
+  }
+  /**
+   * Unsets a property.
+   * @param {string} key Key name.
+   * @param {boolean} [silent] Unset without triggering an event.
+   * @api
+   */
+  unset(key, silent) {
+    if (this.values_ && key in this.values_) {
+      const oldValue = this.values_[key];
+      delete this.values_[key];
+      if (isEmpty2(this.values_)) {
+        this.values_ = null;
+      }
+      if (!silent) {
+        this.notify(key, oldValue);
+      }
+    }
+  }
+};
+var Object_default = BaseObject;
+
+// node_modules/ol/asserts.js
+function assert(assertion, errorMessage) {
+  if (!assertion) {
+    throw new Error(errorMessage);
+  }
+}
+
+// node_modules/ol/transform.js
+var IDENTITY_TRANSFORM = [1, 0, 0, 1, 0, 0];
+var tmp_ = new Array(6);
+function create() {
+  return IDENTITY_TRANSFORM.slice(0);
+}
+function reset(transform2) {
+  return set(transform2, 1, 0, 0, 1, 0, 0);
+}
+function multiply(transform1, transform2) {
+  const a12 = transform1[0];
+  const b12 = transform1[1];
+  const c1 = transform1[2];
+  const d1 = transform1[3];
+  const e1 = transform1[4];
+  const f1 = transform1[5];
+  const a22 = transform2[0];
+  const b22 = transform2[1];
+  const c2 = transform2[2];
+  const d2 = transform2[3];
+  const e2 = transform2[4];
+  const f2 = transform2[5];
+  transform1[0] = a12 * a22 + c1 * b22;
+  transform1[1] = b12 * a22 + d1 * b22;
+  transform1[2] = a12 * c2 + c1 * d2;
+  transform1[3] = b12 * c2 + d1 * d2;
+  transform1[4] = a12 * e2 + c1 * f2 + e1;
+  transform1[5] = b12 * e2 + d1 * f2 + f1;
+  return transform1;
+}
+function set(transform2, a, b, c, d, e, f) {
+  transform2[0] = a;
+  transform2[1] = b;
+  transform2[2] = c;
+  transform2[3] = d;
+  transform2[4] = e;
+  transform2[5] = f;
+  return transform2;
+}
+function setFromArray(transform1, transform2) {
+  transform1[0] = transform2[0];
+  transform1[1] = transform2[1];
+  transform1[2] = transform2[2];
+  transform1[3] = transform2[3];
+  transform1[4] = transform2[4];
+  transform1[5] = transform2[5];
+  return transform1;
+}
+function apply(transform2, coordinate) {
+  const x = coordinate[0];
+  const y = coordinate[1];
+  coordinate[0] = transform2[0] * x + transform2[2] * y + transform2[4];
+  coordinate[1] = transform2[1] * x + transform2[3] * y + transform2[5];
+  return coordinate;
+}
+function scale2(transform2, x, y) {
+  return multiply(transform2, set(tmp_, x, 0, 0, y, 0, 0));
+}
+function translate(transform2, dx, dy) {
+  return multiply(transform2, set(tmp_, 1, 0, 0, 1, dx, dy));
+}
+function compose(transform2, dx1, dy1, sx, sy, angle, dx2, dy2) {
+  const sin = Math.sin(angle);
+  const cos = Math.cos(angle);
+  transform2[0] = sx * cos;
+  transform2[1] = sy * sin;
+  transform2[2] = -sx * sin;
+  transform2[3] = sy * cos;
+  transform2[4] = dx2 * sx * cos - dy2 * sx * sin + dx1;
+  transform2[5] = dx2 * sy * sin + dy2 * sy * cos + dy1;
+  return transform2;
+}
+function makeInverse(target, source) {
+  const det = determinant(source);
+  assert(det !== 0, "Transformation matrix cannot be inverted");
+  const a = source[0];
+  const b = source[1];
+  const c = source[2];
+  const d = source[3];
+  const e = source[4];
+  const f = source[5];
+  target[0] = d / det;
+  target[1] = -b / det;
+  target[2] = -c / det;
+  target[3] = a / det;
+  target[4] = (c * f - d * e) / det;
+  target[5] = -(a * f - b * e) / det;
+  return target;
+}
+function determinant(mat) {
+  return mat[0] * mat[3] - mat[1] * mat[2];
+}
+var matrixPrecision = [1e5, 1e5, 1e5, 1e5, 2, 2];
+function toString(mat) {
+  const transformString = "matrix(" + mat.join(", ") + ")";
+  return transformString;
+}
+function fromString(cssTransform) {
+  const values = cssTransform.substring(7, cssTransform.length - 1).split(",");
+  return values.map(parseFloat);
+}
+function equivalent2(cssTransform1, cssTransform2) {
+  const mat1 = fromString(cssTransform1);
+  const mat2 = fromString(cssTransform2);
+  for (let i = 0; i < 6; ++i) {
+    if (Math.round((mat1[i] - mat2[i]) * matrixPrecision[i]) !== 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// node_modules/ol/geom/flat/transform.js
+function transform2D(flatCoordinates, offset, end, stride, transform2, dest, destinationStride) {
+  dest = dest ? dest : [];
+  destinationStride = destinationStride ? destinationStride : 2;
+  let i = 0;
+  for (let j = offset; j < end; j += stride) {
+    const x = flatCoordinates[j];
+    const y = flatCoordinates[j + 1];
+    dest[i++] = transform2[0] * x + transform2[2] * y + transform2[4];
+    dest[i++] = transform2[1] * x + transform2[3] * y + transform2[5];
+    for (let k = 2; k < destinationStride; k++) {
+      dest[i++] = flatCoordinates[j + k];
+    }
+  }
+  if (dest && dest.length != i) {
+    dest.length = i;
+  }
+  return dest;
+}
+function rotate2(flatCoordinates, offset, end, stride, angle, anchor2, dest) {
+  dest = dest ? dest : [];
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const anchorX = anchor2[0];
+  const anchorY = anchor2[1];
+  let i = 0;
+  for (let j = offset; j < end; j += stride) {
+    const deltaX = flatCoordinates[j] - anchorX;
+    const deltaY = flatCoordinates[j + 1] - anchorY;
+    dest[i++] = anchorX + deltaX * cos - deltaY * sin;
+    dest[i++] = anchorY + deltaX * sin + deltaY * cos;
+    for (let k = j + 2; k < j + stride; ++k) {
+      dest[i++] = flatCoordinates[k];
+    }
+  }
+  if (dest && dest.length != i) {
+    dest.length = i;
+  }
+  return dest;
+}
+function scale3(flatCoordinates, offset, end, stride, sx, sy, anchor2, dest) {
+  dest = dest ? dest : [];
+  const anchorX = anchor2[0];
+  const anchorY = anchor2[1];
+  let i = 0;
+  for (let j = offset; j < end; j += stride) {
+    const deltaX = flatCoordinates[j] - anchorX;
+    const deltaY = flatCoordinates[j + 1] - anchorY;
+    dest[i++] = anchorX + sx * deltaX;
+    dest[i++] = anchorY + sy * deltaY;
+    for (let k = j + 2; k < j + stride; ++k) {
+      dest[i++] = flatCoordinates[k];
+    }
+  }
+  if (dest && dest.length != i) {
+    dest.length = i;
+  }
+  return dest;
+}
+function translate2(flatCoordinates, offset, end, stride, deltaX, deltaY, dest) {
+  dest = dest ? dest : [];
+  let i = 0;
+  for (let j = offset; j < end; j += stride) {
+    dest[i++] = flatCoordinates[j] + deltaX;
+    dest[i++] = flatCoordinates[j + 1] + deltaY;
+    for (let k = j + 2; k < j + stride; ++k) {
+      dest[i++] = flatCoordinates[k];
+    }
+  }
+  if (dest && dest.length != i) {
+    dest.length = i;
+  }
+  return dest;
+}
+
+// node_modules/ol/geom/Geometry.js
+var tmpTransform = create();
+var tmpPoint = [NaN, NaN];
+var Geometry = class extends Object_default {
+  constructor() {
+    super();
+    this.extent_ = createEmpty();
+    this.extentRevision_ = -1;
+    this.simplifiedGeometryMaxMinSquaredTolerance = 0;
+    this.simplifiedGeometryRevision = 0;
+    this.simplifyTransformedInternal = memoizeOne(
+      (revision, squaredTolerance, transform2) => {
+        if (!transform2) {
+          return this.getSimplifiedGeometry(squaredTolerance);
+        }
+        const clone2 = this.clone();
+        clone2.applyTransform(transform2);
+        return clone2.getSimplifiedGeometry(squaredTolerance);
+      }
+    );
+  }
+  /**
+   * Get a transformed and simplified version of the geometry.
+   * @abstract
+   * @param {number} squaredTolerance Squared tolerance.
+   * @param {import("../proj.js").TransformFunction} [transform] Optional transform function.
+   * @return {Geometry} Simplified geometry.
+   */
+  simplifyTransformed(squaredTolerance, transform2) {
+    return this.simplifyTransformedInternal(
+      this.getRevision(),
+      squaredTolerance,
+      transform2
+    );
+  }
+  /**
+   * Make a complete copy of the geometry.
+   * @abstract
+   * @return {!Geometry} Clone.
+   */
+  clone() {
+    return abstract();
+  }
+  /**
+   * @abstract
+   * @param {number} x X.
+   * @param {number} y Y.
+   * @param {import("../coordinate.js").Coordinate} closestPoint Closest point.
+   * @param {number} minSquaredDistance Minimum squared distance.
+   * @return {number} Minimum squared distance.
+   */
+  closestPointXY(x, y, closestPoint, minSquaredDistance) {
+    return abstract();
+  }
+  /**
+   * @param {number} x X.
+   * @param {number} y Y.
+   * @return {boolean} Contains (x, y).
+   */
+  containsXY(x, y) {
+    return this.closestPointXY(x, y, tmpPoint, Number.MIN_VALUE) === 0;
+  }
+  /**
+   * Return the closest point of the geometry to the passed point as
+   * {@link module:ol/coordinate~Coordinate coordinate}.
+   * @param {import("../coordinate.js").Coordinate} point Point.
+   * @param {import("../coordinate.js").Coordinate} [closestPoint] Closest point.
+   * @return {import("../coordinate.js").Coordinate} Closest point.
+   * @api
+   */
+  getClosestPoint(point, closestPoint) {
+    closestPoint = closestPoint ? closestPoint : [NaN, NaN];
+    this.closestPointXY(point[0], point[1], closestPoint, Infinity);
+    return closestPoint;
+  }
+  /**
+   * Returns true if this geometry includes the specified coordinate. If the
+   * coordinate is on the boundary of the geometry, returns false.
+   * @param {import("../coordinate.js").Coordinate} coordinate Coordinate.
+   * @return {boolean} Contains coordinate.
+   * @api
+   */
+  intersectsCoordinate(coordinate) {
+    return this.containsXY(coordinate[0], coordinate[1]);
+  }
+  /**
+   * @abstract
+   * @param {import("../extent.js").Extent} extent Extent.
+   * @protected
+   * @return {import("../extent.js").Extent} extent Extent.
+   */
+  computeExtent(extent) {
+    return abstract();
+  }
+  /**
+   * Get the extent of the geometry.
+   * @param {import("../extent.js").Extent} [extent] Extent.
+   * @return {import("../extent.js").Extent} extent Extent.
+   * @api
+   */
+  getExtent(extent) {
+    if (this.extentRevision_ != this.getRevision()) {
+      const extent2 = this.computeExtent(this.extent_);
+      if (isNaN(extent2[0]) || isNaN(extent2[1])) {
+        createOrUpdateEmpty(extent2);
+      }
+      this.extentRevision_ = this.getRevision();
+    }
+    return returnOrUpdate(this.extent_, extent);
+  }
+  /**
+   * Rotate the geometry around a given coordinate. This modifies the geometry
+   * coordinates in place.
+   * @abstract
+   * @param {number} angle Rotation angle in radians.
+   * @param {import("../coordinate.js").Coordinate} anchor The rotation center.
+   * @api
+   */
+  rotate(angle, anchor2) {
+    abstract();
+  }
+  /**
+   * Scale the geometry (with an optional origin).  This modifies the geometry
+   * coordinates in place.
+   * @abstract
+   * @param {number} sx The scaling factor in the x-direction.
+   * @param {number} [sy] The scaling factor in the y-direction (defaults to sx).
+   * @param {import("../coordinate.js").Coordinate} [anchor] The scale origin (defaults to the center
+   *     of the geometry extent).
+   * @api
+   */
+  scale(sx, sy, anchor2) {
+    abstract();
+  }
+  /**
+   * Create a simplified version of this geometry.  For linestrings, this uses
+   * the [Douglas Peucker](https://en.wikipedia.org/wiki/Ramer-Douglas-Peucker_algorithm)
+   * algorithm.  For polygons, a quantization-based
+   * simplification is used to preserve topology.
+   * @param {number} tolerance The tolerance distance for simplification.
+   * @return {Geometry} A new, simplified version of the original geometry.
+   * @api
+   */
+  simplify(tolerance) {
+    return this.getSimplifiedGeometry(tolerance * tolerance);
+  }
+  /**
+   * Create a simplified version of this geometry using the Douglas Peucker
+   * algorithm.
+   * See https://en.wikipedia.org/wiki/Ramer-Douglas-Peucker_algorithm.
+   * @abstract
+   * @param {number} squaredTolerance Squared tolerance.
+   * @return {Geometry} Simplified geometry.
+   */
+  getSimplifiedGeometry(squaredTolerance) {
+    return abstract();
+  }
+  /**
+   * Get the type of this geometry.
+   * @abstract
+   * @return {Type} Geometry type.
+   */
+  getType() {
+    return abstract();
+  }
+  /**
+   * Apply a transform function to the coordinates of the geometry.
+   * The geometry is modified in place.
+   * If you do not want the geometry modified in place, first `clone()` it and
+   * then use this function on the clone.
+   * @abstract
+   * @param {import("../proj.js").TransformFunction} transformFn Transform function.
+   * Called with a flat array of geometry coordinates.
+   */
+  applyTransform(transformFn) {
+    abstract();
+  }
+  /**
+   * Test if the geometry and the passed extent intersect.
+   * @abstract
+   * @param {import("../extent.js").Extent} extent Extent.
+   * @return {boolean} `true` if the geometry and the extent intersect.
+   */
+  intersectsExtent(extent) {
+    return abstract();
+  }
+  /**
+   * Translate the geometry.  This modifies the geometry coordinates in place.  If
+   * instead you want a new geometry, first `clone()` this geometry.
+   * @abstract
+   * @param {number} deltaX Delta X.
+   * @param {number} deltaY Delta Y.
+   * @api
+   */
+  translate(deltaX, deltaY) {
+    abstract();
+  }
+  /**
+   * Transform each coordinate of the geometry from one coordinate reference
+   * system to another. The geometry is modified in place.
+   * For example, a line will be transformed to a line and a circle to a circle.
+   * If you do not want the geometry modified in place, first `clone()` it and
+   * then use this function on the clone.
+   *
+   * @param {import("../proj.js").ProjectionLike} source The current projection.  Can be a
+   *     string identifier or a {@link module:ol/proj/Projection~Projection} object.
+   * @param {import("../proj.js").ProjectionLike} destination The desired projection.  Can be a
+   *     string identifier or a {@link module:ol/proj/Projection~Projection} object.
+   * @return {this} This geometry.  Note that original geometry is
+   *     modified in place.
+   * @api
+   */
+  transform(source, destination) {
+    const sourceProj = get3(source);
+    if (!sourceProj) {
+      return this;
+    }
+    const transformFn = sourceProj.getUnits() == "tile-pixels" ? (
+      /**
+       * @param {Array<number>} inCoordinates Input coordinates.
+       * @param {Array<number>} outCoordinates Output coordinates.
+       * @param {number} stride Stride.
+       * @return {Array<number>} Output coordinates.
+       */
+      function(inCoordinates, outCoordinates, stride) {
+        const pixelExtent = sourceProj.getExtent();
+        const projectedExtent = sourceProj.getWorldExtent();
+        const scale6 = getHeight(projectedExtent) / getHeight(pixelExtent);
+        compose(
+          tmpTransform,
+          projectedExtent[0],
+          projectedExtent[3],
+          scale6,
+          -scale6,
+          0,
+          0,
+          0
+        );
+        const transformed = transform2D(
+          inCoordinates,
+          0,
+          inCoordinates.length,
+          stride,
+          tmpTransform,
+          outCoordinates
+        );
+        const projTransform = getTransform(sourceProj, destination);
+        if (projTransform) {
+          return projTransform(transformed, transformed, stride);
+        }
+        return transformed;
+      }
+    ) : getTransform(sourceProj, destination);
+    if (transformFn) {
+      this.applyTransform(
+        /** @type {import("../proj.js").TransformFunction} */
+        transformFn
+      );
+    }
+    return this;
+  }
+};
+var Geometry_default = Geometry;
+
+// node_modules/ol/geom/SimpleGeometry.js
+var SimpleGeometry = class extends Geometry_default {
+  constructor() {
+    super();
+    this.layout = "XY";
+    this.stride = 2;
+    this.flatCoordinates;
+  }
+  /**
+   * @param {import("../extent.js").Extent} extent Extent.
+   * @protected
+   * @return {import("../extent.js").Extent} extent Extent.
+   * @override
+   */
+  computeExtent(extent) {
+    return createOrUpdateFromFlatCoordinates(
+      this.flatCoordinates,
+      0,
+      this.flatCoordinates.length,
+      this.stride,
+      extent
+    );
+  }
+  /**
+   * @abstract
+   * @return {Array<*> | null} Coordinates.
+   */
+  getCoordinates() {
+    return abstract();
+  }
+  /**
+   * Return the first coordinate of the geometry.
+   * @return {import("../coordinate.js").Coordinate} First coordinate.
+   * @api
+   */
+  getFirstCoordinate() {
+    return this.flatCoordinates.slice(0, this.stride);
+  }
+  /**
+   * @return {Array<number>} Flat coordinates.
+   */
+  getFlatCoordinates() {
+    return this.flatCoordinates;
+  }
+  /**
+   * Return the last coordinate of the geometry.
+   * @return {import("../coordinate.js").Coordinate} Last point.
+   * @api
+   */
+  getLastCoordinate() {
+    return this.flatCoordinates.slice(
+      this.flatCoordinates.length - this.stride
+    );
+  }
+  /**
+   * Return the {@link import("./Geometry.js").GeometryLayout layout} of the geometry.
+   * @return {import("./Geometry.js").GeometryLayout} Layout.
+   * @api
+   */
+  getLayout() {
+    return this.layout;
+  }
+  /**
+   * Create a simplified version of this geometry using the Douglas Peucker algorithm.
+   * @param {number} squaredTolerance Squared tolerance.
+   * @return {SimpleGeometry} Simplified geometry.
+   * @override
+   */
+  getSimplifiedGeometry(squaredTolerance) {
+    if (this.simplifiedGeometryRevision !== this.getRevision()) {
+      this.simplifiedGeometryMaxMinSquaredTolerance = 0;
+      this.simplifiedGeometryRevision = this.getRevision();
+    }
+    if (squaredTolerance < 0 || this.simplifiedGeometryMaxMinSquaredTolerance !== 0 && squaredTolerance <= this.simplifiedGeometryMaxMinSquaredTolerance) {
+      return this;
+    }
+    const simplifiedGeometry = this.getSimplifiedGeometryInternal(squaredTolerance);
+    const simplifiedFlatCoordinates = simplifiedGeometry.getFlatCoordinates();
+    if (simplifiedFlatCoordinates.length < this.flatCoordinates.length) {
+      return simplifiedGeometry;
+    }
+    this.simplifiedGeometryMaxMinSquaredTolerance = squaredTolerance;
+    return this;
+  }
+  /**
+   * @param {number} squaredTolerance Squared tolerance.
+   * @return {SimpleGeometry} Simplified geometry.
+   * @protected
+   */
+  getSimplifiedGeometryInternal(squaredTolerance) {
+    return this;
+  }
+  /**
+   * @return {number} Stride.
+   */
+  getStride() {
+    return this.stride;
+  }
+  /**
+   * @param {import("./Geometry.js").GeometryLayout} layout Layout.
+   * @param {Array<number>} flatCoordinates Flat coordinates.
+   */
+  setFlatCoordinates(layout, flatCoordinates) {
+    this.stride = getStrideForLayout(layout);
+    this.layout = layout;
+    this.flatCoordinates = flatCoordinates;
+  }
+  /**
+   * @abstract
+   * @param {!Array<*>} coordinates Coordinates.
+   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
+   */
+  setCoordinates(coordinates2, layout) {
+    abstract();
+  }
+  /**
+   * @param {import("./Geometry.js").GeometryLayout|undefined} layout Layout.
+   * @param {Array<*>} coordinates Coordinates.
+   * @param {number} nesting Nesting.
+   * @protected
+   */
+  setLayout(layout, coordinates2, nesting) {
+    let stride;
+    if (layout) {
+      stride = getStrideForLayout(layout);
+    } else {
+      for (let i = 0; i < nesting; ++i) {
+        if (coordinates2.length === 0) {
+          this.layout = "XY";
+          this.stride = 2;
+          return;
+        }
+        coordinates2 = /** @type {Array<unknown>} */
+        coordinates2[0];
+      }
+      stride = coordinates2.length;
+      layout = getLayoutForStride(stride);
+    }
+    this.layout = layout;
+    this.stride = stride;
+  }
+  /**
+   * Apply a transform function to the coordinates of the geometry.
+   * The geometry is modified in place.
+   * If you do not want the geometry modified in place, first `clone()` it and
+   * then use this function on the clone.
+   * @param {import("../proj.js").TransformFunction} transformFn Transform function.
+   * Called with a flat array of geometry coordinates.
+   * @api
+   * @override
+   */
+  applyTransform(transformFn) {
+    if (this.flatCoordinates) {
+      transformFn(
+        this.flatCoordinates,
+        this.flatCoordinates,
+        this.layout.startsWith("XYZ") ? 3 : 2,
+        this.stride
+      );
+      this.changed();
+    }
+  }
+  /**
+   * Rotate the geometry around a given coordinate. This modifies the geometry
+   * coordinates in place.
+   * @param {number} angle Rotation angle in counter-clockwise radians.
+   * @param {import("../coordinate.js").Coordinate} anchor The rotation center.
+   * @api
+   * @override
+   */
+  rotate(angle, anchor2) {
+    const flatCoordinates = this.getFlatCoordinates();
+    if (flatCoordinates) {
+      const stride = this.getStride();
+      rotate2(
+        flatCoordinates,
+        0,
+        flatCoordinates.length,
+        stride,
+        angle,
+        anchor2,
+        flatCoordinates
+      );
+      this.changed();
+    }
+  }
+  /**
+   * Scale the geometry (with an optional origin).  This modifies the geometry
+   * coordinates in place.
+   * @param {number} sx The scaling factor in the x-direction.
+   * @param {number} [sy] The scaling factor in the y-direction (defaults to sx).
+   * @param {import("../coordinate.js").Coordinate} [anchor] The scale origin (defaults to the center
+   *     of the geometry extent).
+   * @api
+   * @override
+   */
+  scale(sx, sy, anchor2) {
+    if (sy === void 0) {
+      sy = sx;
+    }
+    if (!anchor2) {
+      anchor2 = getCenter(this.getExtent());
+    }
+    const flatCoordinates = this.getFlatCoordinates();
+    if (flatCoordinates) {
+      const stride = this.getStride();
+      scale3(
+        flatCoordinates,
+        0,
+        flatCoordinates.length,
+        stride,
+        sx,
+        sy,
+        anchor2,
+        flatCoordinates
+      );
+      this.changed();
+    }
+  }
+  /**
+   * Translate the geometry.  This modifies the geometry coordinates in place.  If
+   * instead you want a new geometry, first `clone()` this geometry.
+   * @param {number} deltaX Delta X.
+   * @param {number} deltaY Delta Y.
+   * @api
+   * @override
+   */
+  translate(deltaX, deltaY) {
+    const flatCoordinates = this.getFlatCoordinates();
+    if (flatCoordinates) {
+      const stride = this.getStride();
+      translate2(
+        flatCoordinates,
+        0,
+        flatCoordinates.length,
+        stride,
+        deltaX,
+        deltaY,
+        flatCoordinates
+      );
+      this.changed();
+    }
+  }
+};
+function getLayoutForStride(stride) {
+  let layout;
+  if (stride == 2) {
+    layout = "XY";
+  } else if (stride == 3) {
+    layout = "XYZ";
+  } else if (stride == 4) {
+    layout = "XYZM";
+  }
+  return (
+    /** @type {import("./Geometry.js").GeometryLayout} */
+    layout
+  );
+}
+function getStrideForLayout(layout) {
+  let stride;
+  if (layout == "XY") {
+    stride = 2;
+  } else if (layout == "XYZ" || layout == "XYM") {
+    stride = 3;
+  } else if (layout == "XYZM") {
+    stride = 4;
+  }
+  return (
+    /** @type {number} */
+    stride
+  );
+}
+function transformGeom2D(simpleGeometry, transform2, dest) {
+  const flatCoordinates = simpleGeometry.getFlatCoordinates();
+  if (!flatCoordinates) {
+    return null;
+  }
+  const stride = simpleGeometry.getStride();
+  return transform2D(
+    flatCoordinates,
+    0,
+    flatCoordinates.length,
+    stride,
+    transform2,
+    dest
+  );
+}
+var SimpleGeometry_default = SimpleGeometry;
+
+// node_modules/ol/geom/flat/area.js
+function linearRing(flatCoordinates, offset, end, stride) {
+  let twiceArea = 0;
+  const x0 = flatCoordinates[end - stride];
+  const y0 = flatCoordinates[end - stride + 1];
+  let dx1 = 0;
+  let dy1 = 0;
+  for (; offset < end; offset += stride) {
+    const dx2 = flatCoordinates[offset] - x0;
+    const dy2 = flatCoordinates[offset + 1] - y0;
+    twiceArea += dy1 * dx2 - dx1 * dy2;
+    dx1 = dx2;
+    dy1 = dy2;
+  }
+  return twiceArea / 2;
+}
+function linearRings(flatCoordinates, offset, ends, stride) {
+  let area = 0;
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    const end = ends[i];
+    area += linearRing(flatCoordinates, offset, end, stride);
+    offset = end;
+  }
+  return area;
+}
+function linearRingss(flatCoordinates, offset, endss, stride) {
+  let area = 0;
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    const ends = endss[i];
+    area += linearRings(flatCoordinates, offset, ends, stride);
+    offset = ends[ends.length - 1];
+  }
+  return area;
+}
+
+// node_modules/ol/geom/flat/closest.js
+function assignClosest(flatCoordinates, offset1, offset2, stride, x, y, closestPoint) {
+  const x1 = flatCoordinates[offset1];
+  const y1 = flatCoordinates[offset1 + 1];
+  const dx = flatCoordinates[offset2] - x1;
+  const dy = flatCoordinates[offset2 + 1] - y1;
+  let offset;
+  if (dx === 0 && dy === 0) {
+    offset = offset1;
+  } else {
+    const t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
+    if (t > 1) {
+      offset = offset2;
+    } else if (t > 0) {
+      for (let i = 0; i < stride; ++i) {
+        closestPoint[i] = lerp(
+          flatCoordinates[offset1 + i],
+          flatCoordinates[offset2 + i],
+          t
+        );
+      }
+      closestPoint.length = stride;
+      return;
+    } else {
+      offset = offset1;
+    }
+  }
+  for (let i = 0; i < stride; ++i) {
+    closestPoint[i] = flatCoordinates[offset + i];
+  }
+  closestPoint.length = stride;
+}
+function maxSquaredDelta(flatCoordinates, offset, end, stride, max) {
+  let x1 = flatCoordinates[offset];
+  let y1 = flatCoordinates[offset + 1];
+  for (offset += stride; offset < end; offset += stride) {
+    const x2 = flatCoordinates[offset];
+    const y2 = flatCoordinates[offset + 1];
+    const squaredDelta = squaredDistance(x1, y1, x2, y2);
+    if (squaredDelta > max) {
+      max = squaredDelta;
+    }
+    x1 = x2;
+    y1 = y2;
+  }
+  return max;
+}
+function arrayMaxSquaredDelta(flatCoordinates, offset, ends, stride, max) {
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    const end = ends[i];
+    max = maxSquaredDelta(flatCoordinates, offset, end, stride, max);
+    offset = end;
+  }
+  return max;
+}
+function multiArrayMaxSquaredDelta(flatCoordinates, offset, endss, stride, max) {
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    const ends = endss[i];
+    max = arrayMaxSquaredDelta(flatCoordinates, offset, ends, stride, max);
+    offset = ends[ends.length - 1];
+  }
+  return max;
+}
+function assignClosestPoint(flatCoordinates, offset, end, stride, maxDelta, isRing, x, y, closestPoint, minSquaredDistance, tmpPoint2) {
+  if (offset == end) {
+    return minSquaredDistance;
+  }
+  let i, squaredDistance3;
+  if (maxDelta === 0) {
+    squaredDistance3 = squaredDistance(
+      x,
+      y,
+      flatCoordinates[offset],
+      flatCoordinates[offset + 1]
+    );
+    if (squaredDistance3 < minSquaredDistance) {
+      for (i = 0; i < stride; ++i) {
+        closestPoint[i] = flatCoordinates[offset + i];
+      }
+      closestPoint.length = stride;
+      return squaredDistance3;
+    }
+    return minSquaredDistance;
+  }
+  tmpPoint2 = tmpPoint2 ? tmpPoint2 : [NaN, NaN];
+  let index = offset + stride;
+  while (index < end) {
+    assignClosest(
+      flatCoordinates,
+      index - stride,
+      index,
+      stride,
+      x,
+      y,
+      tmpPoint2
+    );
+    squaredDistance3 = squaredDistance(x, y, tmpPoint2[0], tmpPoint2[1]);
+    if (squaredDistance3 < minSquaredDistance) {
+      minSquaredDistance = squaredDistance3;
+      for (i = 0; i < stride; ++i) {
+        closestPoint[i] = tmpPoint2[i];
+      }
+      closestPoint.length = stride;
+      index += stride;
+    } else {
+      index += stride * Math.max(
+        (Math.sqrt(squaredDistance3) - Math.sqrt(minSquaredDistance)) / maxDelta | 0,
+        1
+      );
+    }
+  }
+  if (isRing) {
+    assignClosest(
+      flatCoordinates,
+      end - stride,
+      offset,
+      stride,
+      x,
+      y,
+      tmpPoint2
+    );
+    squaredDistance3 = squaredDistance(x, y, tmpPoint2[0], tmpPoint2[1]);
+    if (squaredDistance3 < minSquaredDistance) {
+      minSquaredDistance = squaredDistance3;
+      for (i = 0; i < stride; ++i) {
+        closestPoint[i] = tmpPoint2[i];
+      }
+      closestPoint.length = stride;
+    }
+  }
+  return minSquaredDistance;
+}
+function assignClosestArrayPoint(flatCoordinates, offset, ends, stride, maxDelta, isRing, x, y, closestPoint, minSquaredDistance, tmpPoint2) {
+  tmpPoint2 = tmpPoint2 ? tmpPoint2 : [NaN, NaN];
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    const end = ends[i];
+    minSquaredDistance = assignClosestPoint(
+      flatCoordinates,
+      offset,
+      end,
+      stride,
+      maxDelta,
+      isRing,
+      x,
+      y,
+      closestPoint,
+      minSquaredDistance,
+      tmpPoint2
+    );
+    offset = end;
+  }
+  return minSquaredDistance;
+}
+function assignClosestMultiArrayPoint(flatCoordinates, offset, endss, stride, maxDelta, isRing, x, y, closestPoint, minSquaredDistance, tmpPoint2) {
+  tmpPoint2 = tmpPoint2 ? tmpPoint2 : [NaN, NaN];
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    const ends = endss[i];
+    minSquaredDistance = assignClosestArrayPoint(
+      flatCoordinates,
+      offset,
+      ends,
+      stride,
+      maxDelta,
+      isRing,
+      x,
+      y,
+      closestPoint,
+      minSquaredDistance,
+      tmpPoint2
+    );
+    offset = ends[ends.length - 1];
+  }
+  return minSquaredDistance;
+}
+
+// node_modules/ol/geom/flat/deflate.js
+function deflateCoordinate(flatCoordinates, offset, coordinate, stride) {
+  for (let i = 0; i < stride; ++i) {
+    flatCoordinates[offset++] = coordinate[i];
+  }
+  return offset;
+}
+function deflateCoordinates(flatCoordinates, offset, coordinates2, stride) {
+  for (let i = 0, ii = coordinates2.length; i < ii; ++i) {
+    const coordinate = coordinates2[i];
+    for (let j = 0; j < stride; ++j) {
+      flatCoordinates[offset++] = coordinate[j];
+    }
+  }
+  return offset;
+}
+function deflateCoordinatesArray(flatCoordinates, offset, coordinatess, stride, ends) {
+  ends = ends ? ends : [];
+  let i = 0;
+  for (let j = 0, jj = coordinatess.length; j < jj; ++j) {
+    const end = deflateCoordinates(
+      flatCoordinates,
+      offset,
+      coordinatess[j],
+      stride
+    );
+    ends[i++] = end;
+    offset = end;
+  }
+  ends.length = i;
+  return ends;
+}
+function deflateMultiCoordinatesArray(flatCoordinates, offset, coordinatesss, stride, endss) {
+  endss = endss ? endss : [];
+  let i = 0;
+  for (let j = 0, jj = coordinatesss.length; j < jj; ++j) {
+    const ends = deflateCoordinatesArray(
+      flatCoordinates,
+      offset,
+      coordinatesss[j],
+      stride,
+      endss[i]
+    );
+    if (ends.length === 0) {
+      ends[0] = offset;
+    }
+    endss[i++] = ends;
+    offset = ends[ends.length - 1];
+  }
+  endss.length = i;
+  return endss;
+}
+
+// node_modules/ol/geom/flat/inflate.js
+function inflateCoordinates(flatCoordinates, offset, end, stride, coordinates2) {
+  coordinates2 = coordinates2 !== void 0 ? coordinates2 : [];
+  let i = 0;
+  for (let j = offset; j < end; j += stride) {
+    coordinates2[i++] = flatCoordinates.slice(j, j + stride);
+  }
+  coordinates2.length = i;
+  return coordinates2;
+}
+function inflateCoordinatesArray(flatCoordinates, offset, ends, stride, coordinatess) {
+  coordinatess = coordinatess !== void 0 ? coordinatess : [];
+  let i = 0;
+  for (let j = 0, jj = ends.length; j < jj; ++j) {
+    const end = ends[j];
+    coordinatess[i++] = inflateCoordinates(
+      flatCoordinates,
+      offset,
+      end,
+      stride,
+      coordinatess[i]
+    );
+    offset = end;
+  }
+  coordinatess.length = i;
+  return coordinatess;
+}
+function inflateMultiCoordinatesArray(flatCoordinates, offset, endss, stride, coordinatesss) {
+  coordinatesss = coordinatesss !== void 0 ? coordinatesss : [];
+  let i = 0;
+  for (let j = 0, jj = endss.length; j < jj; ++j) {
+    const ends = endss[j];
+    coordinatesss[i++] = ends.length === 1 && ends[0] === offset ? [] : inflateCoordinatesArray(
+      flatCoordinates,
+      offset,
+      ends,
+      stride,
+      coordinatesss[i]
+    );
+    offset = ends[ends.length - 1];
+  }
+  coordinatesss.length = i;
+  return coordinatesss;
+}
+
+// node_modules/ol/geom/flat/contains.js
+function linearRingContainsExtent(flatCoordinates, offset, end, stride, extent) {
+  const outside = forEachCorner(
+    extent,
+    /**
+     * @param {import("../../coordinate.js").Coordinate} coordinate Coordinate.
+     * @return {boolean} Contains (x, y).
+     */
+    function(coordinate) {
+      return !linearRingContainsXY(
+        flatCoordinates,
+        offset,
+        end,
+        stride,
+        coordinate[0],
+        coordinate[1]
+      );
+    }
+  );
+  return !outside;
+}
+function linearRingContainsXY(flatCoordinates, offset, end, stride, x, y) {
+  let wn = 0;
+  let x1 = flatCoordinates[end - stride];
+  let y1 = flatCoordinates[end - stride + 1];
+  for (; offset < end; offset += stride) {
+    const x2 = flatCoordinates[offset];
+    const y2 = flatCoordinates[offset + 1];
+    if (y1 <= y) {
+      if (y2 > y && (x2 - x1) * (y - y1) - (x - x1) * (y2 - y1) > 0) {
+        wn++;
+      }
+    } else if (y2 <= y && (x2 - x1) * (y - y1) - (x - x1) * (y2 - y1) < 0) {
+      wn--;
+    }
+    x1 = x2;
+    y1 = y2;
+  }
+  return wn !== 0;
+}
+function linearRingsContainsXY(flatCoordinates, offset, ends, stride, x, y) {
+  if (ends.length === 0) {
+    return false;
+  }
+  if (!linearRingContainsXY(flatCoordinates, offset, ends[0], stride, x, y)) {
+    return false;
+  }
+  for (let i = 1, ii = ends.length; i < ii; ++i) {
+    if (linearRingContainsXY(flatCoordinates, ends[i - 1], ends[i], stride, x, y)) {
+      return false;
+    }
+  }
+  return true;
+}
+function linearRingssContainsXY(flatCoordinates, offset, endss, stride, x, y) {
+  if (endss.length === 0) {
+    return false;
+  }
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    const ends = endss[i];
+    if (linearRingsContainsXY(flatCoordinates, offset, ends, stride, x, y)) {
+      return true;
+    }
+    offset = ends[ends.length - 1];
+  }
+  return false;
+}
+
+// node_modules/ol/geom/flat/segments.js
+function forEach(flatCoordinates, offset, end, stride, callback) {
+  let ret;
+  offset += stride;
+  for (; offset < end; offset += stride) {
+    ret = callback(
+      flatCoordinates.slice(offset - stride, offset),
+      flatCoordinates.slice(offset, offset + stride)
+    );
+    if (ret) {
+      return ret;
+    }
+  }
+  return false;
+}
+function getIntersectionPoint(segment1, segment2) {
+  const [a, b] = segment1;
+  const [c, d] = segment2;
+  const t = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0])) / ((a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]));
+  const u = ((a[0] - c[0]) * (a[1] - b[1]) - (a[1] - c[1]) * (a[0] - b[0])) / ((a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]));
+  if (0 <= t && t <= 1 && 0 <= u && u <= 1) {
+    return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+  }
+  return void 0;
+}
+
+// node_modules/ol/geom/flat/intersectsextent.js
+function intersectsLineString(flatCoordinates, offset, end, stride, extent, coordinatesExtent) {
+  coordinatesExtent = coordinatesExtent ?? extendFlatCoordinates(createEmpty(), flatCoordinates, offset, end, stride);
+  if (!intersects(extent, coordinatesExtent)) {
+    return false;
+  }
+  if (coordinatesExtent[0] >= extent[0] && coordinatesExtent[2] <= extent[2] || coordinatesExtent[1] >= extent[1] && coordinatesExtent[3] <= extent[3]) {
+    return true;
+  }
+  return forEach(
+    flatCoordinates,
+    offset,
+    end,
+    stride,
+    /**
+     * @param {import("../../coordinate.js").Coordinate} point1 Start point.
+     * @param {import("../../coordinate.js").Coordinate} point2 End point.
+     * @return {boolean} `true` if the segment and the extent intersect,
+     *     `false` otherwise.
+     */
+    function(point1, point2) {
+      return intersectsSegment(extent, point1, point2);
+    }
+  );
+}
+function intersectsLineStringArray(flatCoordinates, offset, ends, stride, extent) {
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    if (intersectsLineString(flatCoordinates, offset, ends[i], stride, extent)) {
+      return true;
+    }
+    offset = ends[i];
+  }
+  return false;
+}
+function intersectsLinearRing(flatCoordinates, offset, end, stride, extent) {
+  if (intersectsLineString(flatCoordinates, offset, end, stride, extent)) {
+    return true;
+  }
+  if (linearRingContainsXY(
+    flatCoordinates,
+    offset,
+    end,
+    stride,
+    extent[0],
+    extent[1]
+  )) {
+    return true;
+  }
+  if (linearRingContainsXY(
+    flatCoordinates,
+    offset,
+    end,
+    stride,
+    extent[0],
+    extent[3]
+  )) {
+    return true;
+  }
+  if (linearRingContainsXY(
+    flatCoordinates,
+    offset,
+    end,
+    stride,
+    extent[2],
+    extent[1]
+  )) {
+    return true;
+  }
+  if (linearRingContainsXY(
+    flatCoordinates,
+    offset,
+    end,
+    stride,
+    extent[2],
+    extent[3]
+  )) {
+    return true;
+  }
+  return false;
+}
+function intersectsLinearRingArray(flatCoordinates, offset, ends, stride, extent) {
+  if (!intersectsLinearRing(flatCoordinates, offset, ends[0], stride, extent)) {
+    return false;
+  }
+  if (ends.length === 1) {
+    return true;
+  }
+  for (let i = 1, ii = ends.length; i < ii; ++i) {
+    if (linearRingContainsExtent(
+      flatCoordinates,
+      ends[i - 1],
+      ends[i],
+      stride,
+      extent
+    )) {
+      if (!intersectsLineString(
+        flatCoordinates,
+        ends[i - 1],
+        ends[i],
+        stride,
+        extent
+      )) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+function intersectsLinearRingMultiArray(flatCoordinates, offset, endss, stride, extent) {
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    const ends = endss[i];
+    if (intersectsLinearRingArray(flatCoordinates, offset, ends, stride, extent)) {
+      return true;
+    }
+    offset = ends[ends.length - 1];
+  }
+  return false;
+}
+
+// node_modules/ol/geom/flat/simplify.js
+function douglasPeucker(flatCoordinates, offset, end, stride, squaredTolerance, simplifiedFlatCoordinates, simplifiedOffset) {
+  const n = (end - offset) / stride;
+  if (n < 3) {
+    for (; offset < end; offset += stride) {
+      simplifiedFlatCoordinates[simplifiedOffset++] = flatCoordinates[offset];
+      simplifiedFlatCoordinates[simplifiedOffset++] = flatCoordinates[offset + 1];
+    }
+    return simplifiedOffset;
+  }
+  const markers = new Array(n);
+  markers[0] = 1;
+  markers[n - 1] = 1;
+  const stack = [offset, end - stride];
+  let index = 0;
+  while (stack.length > 0) {
+    const last = (
+      /** @type {number} */
+      stack.pop()
+    );
+    const first = (
+      /** @type {number} */
+      stack.pop()
+    );
+    let maxSquaredDistance = 0;
+    const x1 = flatCoordinates[first];
+    const y1 = flatCoordinates[first + 1];
+    const x2 = flatCoordinates[last];
+    const y2 = flatCoordinates[last + 1];
+    for (let i = first + stride; i < last; i += stride) {
+      const x = flatCoordinates[i];
+      const y = flatCoordinates[i + 1];
+      const squaredDistance3 = squaredSegmentDistance(x, y, x1, y1, x2, y2);
+      if (squaredDistance3 > maxSquaredDistance) {
+        index = i;
+        maxSquaredDistance = squaredDistance3;
+      }
+    }
+    if (maxSquaredDistance > squaredTolerance) {
+      markers[(index - offset) / stride] = 1;
+      if (first + stride < index) {
+        stack.push(first, index);
+      }
+      if (index + stride < last) {
+        stack.push(index, last);
+      }
+    }
+  }
+  for (let i = 0; i < n; ++i) {
+    if (markers[i]) {
+      simplifiedFlatCoordinates[simplifiedOffset++] = flatCoordinates[offset + i * stride];
+      simplifiedFlatCoordinates[simplifiedOffset++] = flatCoordinates[offset + i * stride + 1];
+    }
+  }
+  return simplifiedOffset;
+}
+function douglasPeuckerArray(flatCoordinates, offset, ends, stride, squaredTolerance, simplifiedFlatCoordinates, simplifiedOffset, simplifiedEnds) {
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    const end = ends[i];
+    simplifiedOffset = douglasPeucker(
+      flatCoordinates,
+      offset,
+      end,
+      stride,
+      squaredTolerance,
+      simplifiedFlatCoordinates,
+      simplifiedOffset
+    );
+    simplifiedEnds.push(simplifiedOffset);
+    offset = end;
+  }
+  return simplifiedOffset;
+}
+function snap(value, tolerance) {
+  return tolerance * Math.round(value / tolerance);
+}
+function quantize(flatCoordinates, offset, end, stride, tolerance, simplifiedFlatCoordinates, simplifiedOffset) {
+  if (offset == end) {
+    return simplifiedOffset;
+  }
+  let x1 = snap(flatCoordinates[offset], tolerance);
+  let y1 = snap(flatCoordinates[offset + 1], tolerance);
+  offset += stride;
+  simplifiedFlatCoordinates[simplifiedOffset++] = x1;
+  simplifiedFlatCoordinates[simplifiedOffset++] = y1;
+  let x2, y2;
+  do {
+    x2 = snap(flatCoordinates[offset], tolerance);
+    y2 = snap(flatCoordinates[offset + 1], tolerance);
+    offset += stride;
+    if (offset == end) {
+      simplifiedFlatCoordinates[simplifiedOffset++] = x2;
+      simplifiedFlatCoordinates[simplifiedOffset++] = y2;
+      return simplifiedOffset;
+    }
+  } while (x2 == x1 && y2 == y1);
+  while (offset < end) {
+    const x3 = snap(flatCoordinates[offset], tolerance);
+    const y3 = snap(flatCoordinates[offset + 1], tolerance);
+    offset += stride;
+    if (x3 == x2 && y3 == y2) {
+      continue;
+    }
+    const dx1 = x2 - x1;
+    const dy1 = y2 - y1;
+    const dx2 = x3 - x1;
+    const dy2 = y3 - y1;
+    if (dx1 * dy2 == dy1 * dx2 && (dx1 < 0 && dx2 < dx1 || dx1 == dx2 || dx1 > 0 && dx2 > dx1) && (dy1 < 0 && dy2 < dy1 || dy1 == dy2 || dy1 > 0 && dy2 > dy1)) {
+      x2 = x3;
+      y2 = y3;
+      continue;
+    }
+    simplifiedFlatCoordinates[simplifiedOffset++] = x2;
+    simplifiedFlatCoordinates[simplifiedOffset++] = y2;
+    x1 = x2;
+    y1 = y2;
+    x2 = x3;
+    y2 = y3;
+  }
+  simplifiedFlatCoordinates[simplifiedOffset++] = x2;
+  simplifiedFlatCoordinates[simplifiedOffset++] = y2;
+  return simplifiedOffset;
+}
+function quantizeArray(flatCoordinates, offset, ends, stride, tolerance, simplifiedFlatCoordinates, simplifiedOffset, simplifiedEnds) {
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    const end = ends[i];
+    simplifiedOffset = quantize(
+      flatCoordinates,
+      offset,
+      end,
+      stride,
+      tolerance,
+      simplifiedFlatCoordinates,
+      simplifiedOffset
+    );
+    simplifiedEnds.push(simplifiedOffset);
+    offset = end;
+  }
+  return simplifiedOffset;
+}
+function quantizeMultiArray(flatCoordinates, offset, endss, stride, tolerance, simplifiedFlatCoordinates, simplifiedOffset, simplifiedEndss) {
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    const ends = endss[i];
+    const simplifiedEnds = [];
+    simplifiedOffset = quantizeArray(
+      flatCoordinates,
+      offset,
+      ends,
+      stride,
+      tolerance,
+      simplifiedFlatCoordinates,
+      simplifiedOffset,
+      simplifiedEnds
+    );
+    simplifiedEndss.push(simplifiedEnds);
+    offset = ends[ends.length - 1];
+  }
+  return simplifiedOffset;
+}
+
+// node_modules/ol/geom/LinearRing.js
+var LinearRing = class _LinearRing extends SimpleGeometry_default {
+  /**
+   * @param {Array<import("../coordinate.js").Coordinate>|Array<number>} coordinates Coordinates.
+   *     For internal use, flat coordinates in combination with `layout` are also accepted.
+   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
+   */
+  constructor(coordinates2, layout) {
+    super();
+    this.maxDelta_ = -1;
+    this.maxDeltaRevision_ = -1;
+    if (layout !== void 0 && !Array.isArray(coordinates2[0])) {
+      this.setFlatCoordinates(
+        layout,
+        /** @type {Array<number>} */
+        coordinates2
+      );
+    } else {
+      this.setCoordinates(
+        /** @type {Array<import("../coordinate.js").Coordinate>} */
+        coordinates2,
+        layout
+      );
+    }
+  }
+  /**
+   * Make a complete copy of the geometry.
+   * @return {!LinearRing} Clone.
+   * @api
+   * @override
+   */
+  clone() {
+    return new _LinearRing(this.flatCoordinates.slice(), this.layout);
+  }
+  /**
+   * @param {number} x X.
+   * @param {number} y Y.
+   * @param {import("../coordinate.js").Coordinate} closestPoint Closest point.
+   * @param {number} minSquaredDistance Minimum squared distance.
+   * @return {number} Minimum squared distance.
+   * @override
+   */
+  closestPointXY(x, y, closestPoint, minSquaredDistance) {
+    if (minSquaredDistance < closestSquaredDistanceXY(this.getExtent(), x, y)) {
+      return minSquaredDistance;
+    }
+    if (this.maxDeltaRevision_ != this.getRevision()) {
+      this.maxDelta_ = Math.sqrt(
+        maxSquaredDelta(
+          this.flatCoordinates,
+          0,
+          this.flatCoordinates.length,
+          this.stride,
+          0
+        )
+      );
+      this.maxDeltaRevision_ = this.getRevision();
+    }
+    return assignClosestPoint(
+      this.flatCoordinates,
+      0,
+      this.flatCoordinates.length,
+      this.stride,
+      this.maxDelta_,
+      true,
+      x,
+      y,
+      closestPoint,
+      minSquaredDistance
+    );
+  }
+  /**
+   * Return the area of the linear ring on projected plane.
+   * @return {number} Area (on projected plane).
+   * @api
+   */
+  getArea() {
+    return linearRing(
+      this.flatCoordinates,
+      0,
+      this.flatCoordinates.length,
+      this.stride
+    );
+  }
+  /**
+   * Return the coordinates of the linear ring.
+   * @return {Array<import("../coordinate.js").Coordinate>} Coordinates.
+   * @api
+   * @override
+   */
+  getCoordinates() {
+    return inflateCoordinates(
+      this.flatCoordinates,
+      0,
+      this.flatCoordinates.length,
+      this.stride
+    );
+  }
+  /**
+   * @param {number} squaredTolerance Squared tolerance.
+   * @return {LinearRing} Simplified LinearRing.
+   * @protected
+   * @override
+   */
+  getSimplifiedGeometryInternal(squaredTolerance) {
+    const simplifiedFlatCoordinates = [];
+    simplifiedFlatCoordinates.length = douglasPeucker(
+      this.flatCoordinates,
+      0,
+      this.flatCoordinates.length,
+      this.stride,
+      squaredTolerance,
+      simplifiedFlatCoordinates,
+      0
+    );
+    return new _LinearRing(simplifiedFlatCoordinates, "XY");
+  }
+  /**
+   * Get the type of this geometry.
+   * @return {import("./Geometry.js").Type} Geometry type.
+   * @api
+   * @override
+   */
+  getType() {
+    return "LinearRing";
+  }
+  /**
+   * Test if the geometry and the passed extent intersect. A linear ring is
+   * treated as a line string for this test.
+   * @param {import("../extent.js").Extent} extent Extent.
+   * @return {boolean} `true` if the geometry and the extent intersect.
+   * @api
+   * @override
+   */
+  intersectsExtent(extent) {
+    return intersectsLineString(
+      this.flatCoordinates,
+      0,
+      this.flatCoordinates.length,
+      this.stride,
+      extent
+    );
+  }
+  /**
+   * Set the coordinates of the linear ring.
+   * @param {!Array<import("../coordinate.js").Coordinate>} coordinates Coordinates.
+   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
+   * @api
+   * @override
+   */
+  setCoordinates(coordinates2, layout) {
+    this.setLayout(layout, coordinates2, 1);
+    if (!this.flatCoordinates) {
+      this.flatCoordinates = [];
+    }
+    this.flatCoordinates.length = deflateCoordinates(
+      this.flatCoordinates,
+      0,
+      coordinates2,
+      this.stride
+    );
+    this.changed();
+  }
+};
+var LinearRing_default = LinearRing;
+
+// node_modules/ol/geom/Point.js
+var Point = class _Point extends SimpleGeometry_default {
+  /**
+   * @param {import("../coordinate.js").Coordinate} coordinates Coordinates.
+   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
+   */
+  constructor(coordinates2, layout) {
+    super();
+    this.setCoordinates(coordinates2, layout);
+  }
+  /**
+   * Make a complete copy of the geometry.
+   * @return {!Point} Clone.
+   * @api
+   * @override
+   */
+  clone() {
+    const point = new _Point(this.flatCoordinates.slice(), this.layout);
+    point.applyProperties(this);
+    return point;
+  }
+  /**
+   * @param {number} x X.
+   * @param {number} y Y.
+   * @param {import("../coordinate.js").Coordinate} closestPoint Closest point.
+   * @param {number} minSquaredDistance Minimum squared distance.
+   * @return {number} Minimum squared distance.
+   * @override
+   */
+  closestPointXY(x, y, closestPoint, minSquaredDistance) {
+    const flatCoordinates = this.flatCoordinates;
+    const squaredDistance3 = squaredDistance(
+      x,
+      y,
+      flatCoordinates[0],
+      flatCoordinates[1]
+    );
+    if (squaredDistance3 < minSquaredDistance) {
+      const stride = this.stride;
+      for (let i = 0; i < stride; ++i) {
+        closestPoint[i] = flatCoordinates[i];
+      }
+      closestPoint.length = stride;
+      return squaredDistance3;
+    }
+    return minSquaredDistance;
+  }
+  /**
+   * Return the coordinate of the point.
+   * @return {import("../coordinate.js").Coordinate} Coordinates.
+   * @api
+   * @override
+   */
+  getCoordinates() {
+    return this.flatCoordinates.slice();
+  }
+  /**
+   * @param {import("../extent.js").Extent} extent Extent.
+   * @protected
+   * @return {import("../extent.js").Extent} extent Extent.
+   * @override
+   */
+  computeExtent(extent) {
+    return createOrUpdateFromCoordinate(this.flatCoordinates, extent);
+  }
+  /**
+   * Get the type of this geometry.
+   * @return {import("./Geometry.js").Type} Geometry type.
+   * @api
+   * @override
+   */
+  getType() {
+    return "Point";
+  }
+  /**
+   * Test if the geometry and the passed extent intersect.
+   * @param {import("../extent.js").Extent} extent Extent.
+   * @return {boolean} `true` if the geometry and the extent intersect.
+   * @api
+   * @override
+   */
+  intersectsExtent(extent) {
+    return containsXY(extent, this.flatCoordinates[0], this.flatCoordinates[1]);
+  }
+  /**
+   * @param {!Array<*>} coordinates Coordinates.
+   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
+   * @api
+   * @override
+   */
+  setCoordinates(coordinates2, layout) {
+    this.setLayout(layout, coordinates2, 0);
+    if (!this.flatCoordinates) {
+      this.flatCoordinates = [];
+    }
+    this.flatCoordinates.length = deflateCoordinate(
+      this.flatCoordinates,
+      0,
+      coordinates2,
+      this.stride
+    );
+    this.changed();
+  }
+};
+var Point_default = Point;
+
+// node_modules/ol/geom/flat/interiorpoint.js
+function getInteriorPointOfArray(flatCoordinates, offset, ends, stride, flatCenters, flatCentersOffset, dest) {
+  let i, ii, x, x1, x2, y1, y2;
+  const y = flatCenters[flatCentersOffset + 1];
+  const intersections = [];
+  for (let r = 0, rr = ends.length; r < rr; ++r) {
+    const end = ends[r];
+    x1 = flatCoordinates[end - stride];
+    y1 = flatCoordinates[end - stride + 1];
+    for (i = offset; i < end; i += stride) {
+      x2 = flatCoordinates[i];
+      y2 = flatCoordinates[i + 1];
+      if (y <= y1 && y2 <= y || y1 <= y && y <= y2) {
+        x = (y - y1) / (y2 - y1) * (x2 - x1) + x1;
+        intersections.push(x);
+      }
+      x1 = x2;
+      y1 = y2;
+    }
+  }
+  let pointX = NaN;
+  let maxSegmentLength = -Infinity;
+  intersections.sort(ascending);
+  x1 = intersections[0];
+  for (i = 1, ii = intersections.length; i < ii; ++i) {
+    x2 = intersections[i];
+    const segmentLength = Math.abs(x2 - x1);
+    if (segmentLength > maxSegmentLength) {
+      x = (x1 + x2) / 2;
+      if (linearRingsContainsXY(flatCoordinates, offset, ends, stride, x, y)) {
+        pointX = x;
+        maxSegmentLength = segmentLength;
+      }
+    }
+    x1 = x2;
+  }
+  if (isNaN(pointX)) {
+    pointX = flatCenters[flatCentersOffset];
+  }
+  if (dest) {
+    dest.push(pointX, y, maxSegmentLength);
+    return dest;
+  }
+  return [pointX, y, maxSegmentLength];
+}
+function getInteriorPointsOfMultiArray(flatCoordinates, offset, endss, stride, flatCenters) {
+  let interiorPoints = [];
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    const ends = endss[i];
+    interiorPoints = getInteriorPointOfArray(
+      flatCoordinates,
+      offset,
+      ends,
+      stride,
+      flatCenters,
+      2 * i,
+      interiorPoints
+    );
+    offset = ends[ends.length - 1];
+  }
+  return interiorPoints;
+}
+
+// node_modules/ol/geom/flat/reverse.js
+function coordinates(flatCoordinates, offset, end, stride) {
+  while (offset < end - stride) {
+    for (let i = 0; i < stride; ++i) {
+      const tmp = flatCoordinates[offset + i];
+      flatCoordinates[offset + i] = flatCoordinates[end - stride + i];
+      flatCoordinates[end - stride + i] = tmp;
+    }
+    offset += stride;
+    end -= stride;
+  }
+}
+
+// node_modules/ol/geom/flat/orient.js
+function linearRingIsClockwise(flatCoordinates, offset, end, stride) {
+  let edge = 0;
+  let x1 = flatCoordinates[end - stride];
+  let y1 = flatCoordinates[end - stride + 1];
+  for (; offset < end; offset += stride) {
+    const x2 = flatCoordinates[offset];
+    const y2 = flatCoordinates[offset + 1];
+    edge += (x2 - x1) * (y2 + y1);
+    x1 = x2;
+    y1 = y2;
+  }
+  return edge === 0 ? void 0 : edge > 0;
+}
+function linearRingsAreOriented(flatCoordinates, offset, ends, stride, right) {
+  right = right !== void 0 ? right : false;
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    const end = ends[i];
+    const isClockwise = linearRingIsClockwise(
+      flatCoordinates,
+      offset,
+      end,
+      stride
+    );
+    if (i === 0) {
+      if (right && isClockwise || !right && !isClockwise) {
+        return false;
+      }
+    } else {
+      if (right && !isClockwise || !right && isClockwise) {
+        return false;
+      }
+    }
+    offset = end;
+  }
+  return true;
+}
+function linearRingssAreOriented(flatCoordinates, offset, endss, stride, right) {
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    const ends = endss[i];
+    if (!linearRingsAreOriented(flatCoordinates, offset, ends, stride, right)) {
+      return false;
+    }
+    if (ends.length) {
+      offset = ends[ends.length - 1];
+    }
+  }
+  return true;
+}
+function orientLinearRings(flatCoordinates, offset, ends, stride, right) {
+  right = right !== void 0 ? right : false;
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    const end = ends[i];
+    const isClockwise = linearRingIsClockwise(
+      flatCoordinates,
+      offset,
+      end,
+      stride
+    );
+    const reverse = i === 0 ? right && isClockwise || !right && !isClockwise : right && !isClockwise || !right && isClockwise;
+    if (reverse) {
+      coordinates(flatCoordinates, offset, end, stride);
+    }
+    offset = end;
+  }
+  return offset;
+}
+function orientLinearRingsArray(flatCoordinates, offset, endss, stride, right) {
+  for (let i = 0, ii = endss.length; i < ii; ++i) {
+    offset = orientLinearRings(
+      flatCoordinates,
+      offset,
+      endss[i],
+      stride,
+      right
+    );
+  }
+  return offset;
+}
+function inflateEnds(flatCoordinates, ends) {
+  const endss = [];
+  let offset = 0;
+  let prevEndIndex = 0;
+  let startOrientation;
+  for (let i = 0, ii = ends.length; i < ii; ++i) {
+    const end = ends[i];
+    const orientation2 = linearRingIsClockwise(flatCoordinates, offset, end, 2);
+    if (startOrientation === void 0) {
+      startOrientation = orientation2;
+    }
+    if (orientation2 === startOrientation) {
+      endss.push(ends.slice(prevEndIndex, i + 1));
+    } else {
+      if (endss.length === 0) {
+        continue;
+      }
+      endss[endss.length - 1].push(ends[prevEndIndex]);
+    }
+    prevEndIndex = i + 1;
+    offset = end;
+  }
+  return endss;
+}
+
+// node_modules/ol/geom/Polygon.js
+var Polygon = class _Polygon extends SimpleGeometry_default {
+  /**
+   * @param {!Array<Array<import("../coordinate.js").Coordinate>>|!Array<number>} coordinates
+   *     Array of linear rings that define the polygon. The first linear ring of the
+   *     array defines the outer-boundary or surface of the polygon. Each subsequent
+   *     linear ring defines a hole in the surface of the polygon. A linear ring is
+   *     an array of vertices' coordinates where the first coordinate and the last are
+   *     equivalent. (For internal use, flat coordinates in combination with
+   *     `layout` and `ends` are also accepted.)
+   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
+   * @param {Array<number>} [ends] Ends (for internal use with flat coordinates).
+   */
+  constructor(coordinates2, layout, ends) {
+    super();
+    this.ends_ = [];
+    this.flatInteriorPointRevision_ = -1;
+    this.flatInteriorPoint_ = null;
+    this.maxDelta_ = -1;
+    this.maxDeltaRevision_ = -1;
+    this.orientedRevision_ = -1;
+    this.orientedFlatCoordinates_ = null;
+    if (layout !== void 0 && ends) {
+      this.setFlatCoordinates(
+        layout,
+        /** @type {Array<number>} */
+        coordinates2
+      );
+      this.ends_ = ends;
+    } else {
+      this.setCoordinates(
+        /** @type {Array<Array<import("../coordinate.js").Coordinate>>} */
+        coordinates2,
+        layout
+      );
+    }
+  }
+  /**
+   * Append the passed linear ring to this polygon.
+   * @param {LinearRing} linearRing Linear ring.
+   * @api
+   */
+  appendLinearRing(linearRing2) {
+    if (!this.flatCoordinates) {
+      this.flatCoordinates = linearRing2.getFlatCoordinates().slice();
+    } else {
+      extend2(this.flatCoordinates, linearRing2.getFlatCoordinates());
+    }
+    this.ends_.push(this.flatCoordinates.length);
+    this.changed();
+  }
+  /**
+   * Make a complete copy of the geometry.
+   * @return {!Polygon} Clone.
+   * @api
+   * @override
+   */
+  clone() {
+    const polygon = new _Polygon(
+      this.flatCoordinates.slice(),
+      this.layout,
+      this.ends_.slice()
+    );
+    polygon.applyProperties(this);
+    return polygon;
+  }
+  /**
+   * @param {number} x X.
+   * @param {number} y Y.
+   * @param {import("../coordinate.js").Coordinate} closestPoint Closest point.
+   * @param {number} minSquaredDistance Minimum squared distance.
+   * @return {number} Minimum squared distance.
+   * @override
+   */
+  closestPointXY(x, y, closestPoint, minSquaredDistance) {
+    if (minSquaredDistance < closestSquaredDistanceXY(this.getExtent(), x, y)) {
+      return minSquaredDistance;
+    }
+    if (this.maxDeltaRevision_ != this.getRevision()) {
+      this.maxDelta_ = Math.sqrt(
+        arrayMaxSquaredDelta(
+          this.flatCoordinates,
+          0,
+          this.ends_,
+          this.stride,
+          0
+        )
+      );
+      this.maxDeltaRevision_ = this.getRevision();
+    }
+    return assignClosestArrayPoint(
+      this.flatCoordinates,
+      0,
+      this.ends_,
+      this.stride,
+      this.maxDelta_,
+      true,
+      x,
+      y,
+      closestPoint,
+      minSquaredDistance
+    );
+  }
+  /**
+   * @param {number} x X.
+   * @param {number} y Y.
+   * @return {boolean} Contains (x, y).
+   * @override
+   */
+  containsXY(x, y) {
+    return linearRingsContainsXY(
+      this.getOrientedFlatCoordinates(),
+      0,
+      this.ends_,
+      this.stride,
+      x,
+      y
+    );
+  }
+  /**
+   * Return the area of the polygon on projected plane.
+   * @return {number} Area (on projected plane).
+   * @api
+   */
+  getArea() {
+    return linearRings(
+      this.getOrientedFlatCoordinates(),
+      0,
+      this.ends_,
+      this.stride
+    );
+  }
+  /**
+   * Get the coordinate array for this geometry.  This array has the structure
+   * of a GeoJSON coordinate array for polygons.
+   *
+   * @param {boolean} [right] Orient coordinates according to the right-hand
+   *     rule (counter-clockwise for exterior and clockwise for interior rings).
+   *     If `false`, coordinates will be oriented according to the left-hand rule
+   *     (clockwise for exterior and counter-clockwise for interior rings).
+   *     By default, coordinate orientation will depend on how the geometry was
+   *     constructed.
+   * @return {Array<Array<import("../coordinate.js").Coordinate>>} Coordinates.
+   * @api
+   * @override
+   */
+  getCoordinates(right) {
+    let flatCoordinates;
+    if (right !== void 0) {
+      flatCoordinates = this.getOrientedFlatCoordinates().slice();
+      orientLinearRings(flatCoordinates, 0, this.ends_, this.stride, right);
+    } else {
+      flatCoordinates = this.flatCoordinates;
+    }
+    return inflateCoordinatesArray(flatCoordinates, 0, this.ends_, this.stride);
+  }
+  /**
+   * @return {Array<number>} Ends.
+   */
+  getEnds() {
+    return this.ends_;
+  }
+  /**
+   * @return {Array<number>} Interior point.
+   */
+  getFlatInteriorPoint() {
+    if (this.flatInteriorPointRevision_ != this.getRevision()) {
+      const flatCenter = getCenter(this.getExtent());
+      this.flatInteriorPoint_ = getInteriorPointOfArray(
+        this.getOrientedFlatCoordinates(),
+        0,
+        this.ends_,
+        this.stride,
+        flatCenter,
+        0
+      );
+      this.flatInteriorPointRevision_ = this.getRevision();
+    }
+    return (
+      /** @type {import("../coordinate.js").Coordinate} */
+      this.flatInteriorPoint_
+    );
+  }
+  /**
+   * Return an interior point of the polygon.
+   * @return {Point} Interior point as XYM coordinate, where M is the
+   * length of the horizontal intersection that the point belongs to.
+   * @api
+   */
+  getInteriorPoint() {
+    return new Point_default(this.getFlatInteriorPoint(), "XYM");
+  }
+  /**
+   * Return the number of rings of the polygon,  this includes the exterior
+   * ring and any interior rings.
+   *
+   * @return {number} Number of rings.
+   * @api
+   */
+  getLinearRingCount() {
+    return this.ends_.length;
+  }
+  /**
+   * Return the Nth linear ring of the polygon geometry. Return `null` if the
+   * given index is out of range.
+   * The exterior linear ring is available at index `0` and the interior rings
+   * at index `1` and beyond.
+   *
+   * @param {number} index Index.
+   * @return {LinearRing|null} Linear ring.
+   * @api
+   */
+  getLinearRing(index) {
+    if (index < 0 || this.ends_.length <= index) {
+      return null;
+    }
+    return new LinearRing_default(
+      this.flatCoordinates.slice(
+        index === 0 ? 0 : this.ends_[index - 1],
+        this.ends_[index]
+      ),
+      this.layout
+    );
+  }
+  /**
+   * Return the linear rings of the polygon.
+   * @return {Array<LinearRing>} Linear rings.
+   * @api
+   */
+  getLinearRings() {
+    const layout = this.layout;
+    const flatCoordinates = this.flatCoordinates;
+    const ends = this.ends_;
+    const linearRings2 = [];
+    let offset = 0;
+    for (let i = 0, ii = ends.length; i < ii; ++i) {
+      const end = ends[i];
+      const linearRing2 = new LinearRing_default(
+        flatCoordinates.slice(offset, end),
+        layout
+      );
+      linearRings2.push(linearRing2);
+      offset = end;
+    }
+    return linearRings2;
+  }
+  /**
+   * @return {Array<number>} Oriented flat coordinates.
+   */
+  getOrientedFlatCoordinates() {
+    if (this.orientedRevision_ != this.getRevision()) {
+      const flatCoordinates = this.flatCoordinates;
+      if (linearRingsAreOriented(flatCoordinates, 0, this.ends_, this.stride)) {
+        this.orientedFlatCoordinates_ = flatCoordinates;
+      } else {
+        this.orientedFlatCoordinates_ = flatCoordinates.slice();
+        this.orientedFlatCoordinates_.length = orientLinearRings(
+          this.orientedFlatCoordinates_,
+          0,
+          this.ends_,
+          this.stride
+        );
+      }
+      this.orientedRevision_ = this.getRevision();
+    }
+    return (
+      /** @type {Array<number>} */
+      this.orientedFlatCoordinates_
+    );
+  }
+  /**
+   * @param {number} squaredTolerance Squared tolerance.
+   * @return {Polygon} Simplified Polygon.
+   * @protected
+   * @override
+   */
+  getSimplifiedGeometryInternal(squaredTolerance) {
+    const simplifiedFlatCoordinates = [];
+    const simplifiedEnds = [];
+    simplifiedFlatCoordinates.length = quantizeArray(
+      this.flatCoordinates,
+      0,
+      this.ends_,
+      this.stride,
+      Math.sqrt(squaredTolerance),
+      simplifiedFlatCoordinates,
+      0,
+      simplifiedEnds
+    );
+    return new _Polygon(simplifiedFlatCoordinates, "XY", simplifiedEnds);
+  }
+  /**
+   * Get the type of this geometry.
+   * @return {import("./Geometry.js").Type} Geometry type.
+   * @api
+   * @override
+   */
+  getType() {
+    return "Polygon";
+  }
+  /**
+   * Test if the geometry and the passed extent intersect.
+   * @param {import("../extent.js").Extent} extent Extent.
+   * @return {boolean} `true` if the geometry and the extent intersect.
+   * @api
+   * @override
+   */
+  intersectsExtent(extent) {
+    return intersectsLinearRingArray(
+      this.getOrientedFlatCoordinates(),
+      0,
+      this.ends_,
+      this.stride,
+      extent
+    );
+  }
+  /**
+   * Set the coordinates of the polygon.
+   * @param {!Array<Array<import("../coordinate.js").Coordinate>>} coordinates Coordinates.
+   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
+   * @api
+   * @override
+   */
+  setCoordinates(coordinates2, layout) {
+    this.setLayout(layout, coordinates2, 2);
+    if (!this.flatCoordinates) {
+      this.flatCoordinates = [];
+    }
+    const ends = deflateCoordinatesArray(
+      this.flatCoordinates,
+      0,
+      coordinates2,
+      this.stride,
+      this.ends_
+    );
+    this.flatCoordinates.length = ends.length === 0 ? 0 : ends[ends.length - 1];
+    this.changed();
+  }
+};
+var Polygon_default = Polygon;
+function fromExtent(extent) {
+  if (isEmpty(extent)) {
+    throw new Error("Cannot create polygon from empty extent");
+  }
+  const minX = extent[0];
+  const minY = extent[1];
+  const maxX = extent[2];
+  const maxY = extent[3];
+  const flatCoordinates = [
+    minX,
+    minY,
+    minX,
+    maxY,
+    maxX,
+    maxY,
+    maxX,
+    minY,
+    minX,
+    minY
+  ];
+  return new Polygon(flatCoordinates, "XY", [flatCoordinates.length]);
+}
+function fromCircle(circle, sides, angle) {
+  sides = sides ? sides : 32;
+  const stride = circle.getStride();
+  const layout = circle.getLayout();
+  const center = circle.getCenter();
+  const arrayLength = stride * (sides + 1);
+  const flatCoordinates = new Array(arrayLength);
+  for (let i = 0; i < arrayLength; i += stride) {
+    flatCoordinates[i] = 0;
+    flatCoordinates[i + 1] = 0;
+    for (let j = 2; j < stride; j++) {
+      flatCoordinates[i + j] = center[j];
+    }
+  }
+  const ends = [flatCoordinates.length];
+  const polygon = new Polygon(flatCoordinates, layout, ends);
+  makeRegular(polygon, center, circle.getRadius(), angle);
+  return polygon;
+}
+function makeRegular(polygon, center, radius, angle) {
+  const flatCoordinates = polygon.getFlatCoordinates();
+  const stride = polygon.getStride();
+  const sides = flatCoordinates.length / stride - 1;
+  const startAngle = angle ? angle : 0;
+  for (let i = 0; i <= sides; ++i) {
+    const offset = i * stride;
+    const angle2 = startAngle + modulo(i, sides) * 2 * Math.PI / sides;
+    flatCoordinates[offset] = center[0] + radius * Math.cos(angle2);
+    flatCoordinates[offset + 1] = center[1] + radius * Math.sin(angle2);
+  }
+  polygon.changed();
+}
+
+// node_modules/ol/render/Box.js
+var RenderBox = class extends Disposable_default {
+  /**
+   * @param {string} className CSS class name.
+   */
+  constructor(className) {
+    super();
+    this.geometry_ = null;
+    this.element_ = document.createElement("div");
+    this.element_.style.position = "absolute";
+    this.element_.style.pointerEvents = "auto";
+    this.element_.className = "ol-box " + className;
+    this.map_ = null;
+    this.startPixel_ = null;
+    this.endPixel_ = null;
+  }
+  /**
+   * Clean up.
+   * @override
+   */
+  disposeInternal() {
+    this.setMap(null);
+  }
+  /**
+   * @private
+   */
+  render_() {
+    const startPixel = this.startPixel_;
+    const endPixel = this.endPixel_;
+    if (!startPixel || !endPixel) {
+      return;
+    }
+    const px = "px";
+    const style = this.element_.style;
+    style.left = Math.min(startPixel[0], endPixel[0]) + px;
+    style.top = Math.min(startPixel[1], endPixel[1]) + px;
+    style.width = Math.abs(endPixel[0] - startPixel[0]) + px;
+    style.height = Math.abs(endPixel[1] - startPixel[1]) + px;
+  }
+  /**
+   * @param {import("../Map.js").default|null} map Map.
+   */
+  setMap(map) {
+    if (this.map_) {
+      const container = this.map_.getOverlayContainer();
+      if (container) {
+        container.removeChild(this.element_);
+      }
+      const style = this.element_.style;
+      style.left = "inherit";
+      style.top = "inherit";
+      style.width = "inherit";
+      style.height = "inherit";
+    }
+    this.map_ = map;
+    if (this.map_) {
+      const container = this.map_.getOverlayContainer();
+      if (container) {
+        container.appendChild(this.element_);
+      }
+    }
+  }
+  /**
+   * @param {import("../pixel.js").Pixel} startPixel Start pixel.
+   * @param {import("../pixel.js").Pixel} endPixel End pixel.
+   */
+  setPixels(startPixel, endPixel) {
+    this.startPixel_ = startPixel;
+    this.endPixel_ = endPixel;
+    this.createOrUpdateGeometry();
+    this.render_();
+  }
+  /**
+   * Creates or updates the cached geometry.
+   */
+  createOrUpdateGeometry() {
+    if (!this.map_) {
+      return;
+    }
+    const startPixel = this.startPixel_;
+    const endPixel = this.endPixel_;
+    if (!startPixel || !endPixel) {
+      return;
+    }
+    const pixels = [
+      startPixel,
+      [startPixel[0], endPixel[1]],
+      endPixel,
+      [endPixel[0], startPixel[1]]
+    ];
+    const map = this.map_;
+    const coordinates2 = pixels.map(
+      (pixel) => map.getCoordinateFromPixelInternal(pixel)
+    );
+    const first = coordinates2[0];
+    if (!first) {
+      return;
+    }
+    coordinates2[4] = first.slice();
+    const ring = (
+      /** @type {Array<import("../coordinate.js").Coordinate>} */
+      coordinates2
+    );
+    if (!this.geometry_) {
+      this.geometry_ = new Polygon_default([ring]);
+    } else {
+      this.geometry_.setCoordinates([ring]);
+    }
+  }
+  /**
+   * @return {import("../geom/Polygon.js").default} Geometry.
+   */
+  getGeometry() {
+    return (
+      /** @type {import("../geom/Polygon.js").default} */
+      this.geometry_
+    );
+  }
+};
+var Box_default = RenderBox;
+
+// node_modules/ol/easing.js
+function easeIn(t) {
+  return Math.pow(t, 3);
+}
+function easeOut(t) {
+  return 1 - easeIn(1 - t);
+}
+function inAndOut(t) {
+  return 3 * t * t - 2 * t * t * t;
+}
+function linear(t) {
+  return t;
+}
+
+// node_modules/ol/interaction/Property.js
+var Property_default = {
+  ACTIVE: "active"
+};
+
+// node_modules/ol/interaction/Interaction.js
+var Interaction = class extends Object_default {
+  /**
+   * @param {InteractionOptions} [options] Options.
+   */
+  constructor(options) {
+    super();
+    this.on;
+    this.once;
+    this.un;
+    if (options && options.handleEvent) {
+      this.handleEvent = options.handleEvent;
+    }
+    this.map_ = null;
+    this.setActive(true);
+  }
+  /**
+   * Return whether the interaction is currently active.
+   * @return {boolean} `true` if the interaction is active, `false` otherwise.
+   * @observable
+   * @api
+   */
+  getActive() {
+    return (
+      /** @type {boolean} */
+      this.get(Property_default.ACTIVE)
+    );
+  }
+  /**
+   * Get the map associated with this interaction.
+   * @return {import("../Map.js").default|null} Map.
+   * @api
+   */
+  getMap() {
+    return this.map_;
+  }
+  /**
+   * Handles the {@link module:ol/MapBrowserEvent~MapBrowserEvent map browser event}.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Map browser event.
+   * @return {boolean} `false` to stop event propagation.
+   * @api
+   */
+  handleEvent(mapBrowserEvent) {
+    return true;
+  }
+  /**
+   * Activate or deactivate the interaction.
+   * @param {boolean} active Active.
+   * @observable
+   * @api
+   */
+  setActive(active) {
+    this.set(Property_default.ACTIVE, active);
+  }
+  /**
+   * Remove the interaction from its current map and attach it to the new map.
+   * Subclasses may set up event handlers to get notified about changes to
+   * the map here.
+   * @param {import("../Map.js").default|null} map Map.
+   */
+  setMap(map) {
+    this.map_ = map;
+  }
+};
+function pan(view, delta, duration) {
+  const currentCenter = view.getCenterInternal();
+  if (currentCenter) {
+    const center = [currentCenter[0] + delta[0], currentCenter[1] + delta[1]];
+    view.animateInternal({
+      duration: duration !== void 0 ? duration : 250,
+      easing: linear,
+      center: view.getConstrainedCenter(center)
+    });
+  }
+}
+function zoomByDelta(view, delta, anchor2, duration) {
+  const currentZoom = view.getZoom();
+  if (currentZoom === void 0) {
+    return;
+  }
+  const newZoom = view.getConstrainedZoom(currentZoom + delta);
+  if (newZoom === void 0) {
+    return;
+  }
+  const newResolution = view.getResolutionForZoom(newZoom);
+  if (newResolution === void 0) {
+    return;
+  }
+  if (view.getAnimating()) {
+    view.cancelAnimations();
+  }
+  view.animate({
+    resolution: newResolution,
+    anchor: anchor2,
+    duration: duration !== void 0 ? duration : 250,
+    easing: easeOut
+  });
+}
+var Interaction_default = Interaction;
+
+// node_modules/ol/interaction/Pointer.js
+var PointerInteraction = class extends Interaction_default {
+  /**
+   * @param {Options} [options] Options.
+   */
+  constructor(options) {
+    options = options ? options : {};
+    super(
+      /** @type {import("./Interaction.js").InteractionOptions} */
+      options
+    );
+    if (options.handleDownEvent) {
+      this.handleDownEvent = options.handleDownEvent;
+    }
+    if (options.handleDragEvent) {
+      this.handleDragEvent = options.handleDragEvent;
+    }
+    if (options.handleMoveEvent) {
+      this.handleMoveEvent = options.handleMoveEvent;
+    }
+    if (options.handleUpEvent) {
+      this.handleUpEvent = options.handleUpEvent;
+    }
+    if (options.stopDown) {
+      this.stopDown = options.stopDown;
+    }
+    this.handlingDownUpSequence = false;
+    this.targetPointers = [];
+  }
+  /**
+   * Returns the current number of pointers involved in the interaction,
+   * e.g. `2` when two fingers are used.
+   * @return {number} The number of pointers.
+   * @api
+   */
+  getPointerCount() {
+    return this.targetPointers.length;
+  }
+  /**
+   * Handle pointer down events.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
+   * @return {boolean} If the event was consumed.
+   * @protected
+   */
+  handleDownEvent(mapBrowserEvent) {
+    return false;
+  }
+  /**
+   * Handle pointer drag events.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
+   * @protected
+   */
+  handleDragEvent(mapBrowserEvent) {
+  }
+  /**
+   * Handles the {@link module:ol/MapBrowserEvent~MapBrowserEvent map browser event} and may call into
+   * other functions, if event sequences like e.g. 'drag' or 'down-up' etc. are
+   * detected.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Map browser event.
+   * @return {boolean} `false` to stop event propagation.
+   * @api
+   * @override
+   */
+  handleEvent(mapBrowserEvent) {
+    if (!mapBrowserEvent.originalEvent) {
+      return true;
+    }
+    let stopEvent = false;
+    this.updateTrackedPointers_(mapBrowserEvent);
+    if (this.handlingDownUpSequence) {
+      if (mapBrowserEvent.type == MapBrowserEventType_default.POINTERDRAG) {
+        this.handleDragEvent(mapBrowserEvent);
+        mapBrowserEvent.originalEvent.preventDefault();
+      } else if (mapBrowserEvent.type == MapBrowserEventType_default.POINTERUP) {
+        const handledUp = this.handleUpEvent(mapBrowserEvent);
+        this.handlingDownUpSequence = handledUp && this.targetPointers.length > 0;
+      }
+    } else {
+      if (mapBrowserEvent.type == MapBrowserEventType_default.POINTERDOWN) {
+        const handled = this.handleDownEvent(mapBrowserEvent);
+        this.handlingDownUpSequence = handled;
+        stopEvent = this.stopDown(handled);
+      } else if (mapBrowserEvent.type == MapBrowserEventType_default.POINTERMOVE) {
+        this.handleMoveEvent(mapBrowserEvent);
+      }
+    }
+    return !stopEvent;
+  }
+  /**
+   * Handle pointer move events.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
+   * @protected
+   */
+  handleMoveEvent(mapBrowserEvent) {
+  }
+  /**
+   * Handle pointer up events.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
+   * @return {boolean} If the event was consumed.
+   * @protected
+   */
+  handleUpEvent(mapBrowserEvent) {
+    return false;
+  }
+  /**
+   * This function is used to determine if "down" events should be propagated
+   * to other interactions or should be stopped.
+   * @param {boolean} handled Was the event handled by the interaction?
+   * @return {boolean} Should the `down` event be stopped?
+   */
+  stopDown(handled) {
+    return handled;
+  }
+  /**
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
+   * @private
+   */
+  updateTrackedPointers_(mapBrowserEvent) {
+    if (mapBrowserEvent.activePointers) {
+      this.targetPointers = mapBrowserEvent.activePointers;
+    }
+  }
+};
+function centroid(pointerEvents) {
+  const length = pointerEvents.length;
+  let clientX = 0;
+  let clientY = 0;
+  for (let i = 0; i < length; i++) {
+    clientX += pointerEvents[i].clientX;
+    clientY += pointerEvents[i].clientY;
+  }
+  return { clientX: clientX / length, clientY: clientY / length };
+}
+var Pointer_default = PointerInteraction;
+
+// node_modules/ol/interaction/DragBox.js
+var DragBoxEventType = {
+  /**
+   * Triggered upon drag box start.
+   * @event DragBoxEvent#boxstart
+   * @api
+   */
+  BOXSTART: "boxstart",
+  /**
+   * Triggered on drag when box is active.
+   * @event DragBoxEvent#boxdrag
+   * @api
+   */
+  BOXDRAG: "boxdrag",
+  /**
+   * Triggered upon drag box end.
+   * @event DragBoxEvent#boxend
+   * @api
+   */
+  BOXEND: "boxend",
+  /**
+   * Triggered upon drag box canceled.
+   * @event DragBoxEvent#boxcancel
+   * @api
+   */
+  BOXCANCEL: "boxcancel"
+};
+var DragBoxEvent = class extends Event_default {
+  /**
+   * @param {string} type The event type.
+   * @param {import("../coordinate.js").Coordinate} coordinate The event coordinate.
+   * @param {import("../MapBrowserEvent.js").default|null} mapBrowserEvent Originating event.
+   */
+  constructor(type, coordinate, mapBrowserEvent) {
+    super(type);
+    this.coordinate = coordinate;
+    this.mapBrowserEvent = mapBrowserEvent;
+  }
+};
+var DragBox = class extends Pointer_default {
+  /**
+   * @param {Options} [options] Options.
+   */
+  constructor(options) {
+    super();
+    this.on;
+    this.once;
+    this.un;
+    options = options ?? {};
+    this.box_ = new Box_default(options.className || "ol-dragbox");
+    this.minArea_ = options.minArea ?? 64;
+    if (options.onBoxEnd) {
+      this.onBoxEnd = options.onBoxEnd;
+    }
+    this.startPixel_ = null;
+    this.condition_ = options.condition ?? mouseActionButton;
+    this.boxEndCondition_ = options.boxEndCondition ?? this.defaultBoxEndCondition;
+  }
+  /**
+   * The default condition for determining whether the boxend event
+   * should fire.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent The originating MapBrowserEvent
+   *     leading to the box end.
+   * @param {import("../pixel.js").Pixel} startPixel The starting pixel of the box.
+   * @param {import("../pixel.js").Pixel} endPixel The end pixel of the box.
+   * @return {boolean} Whether or not the boxend condition should be fired.
+   */
+  defaultBoxEndCondition(mapBrowserEvent, startPixel, endPixel) {
+    const width = endPixel[0] - startPixel[0];
+    const height = endPixel[1] - startPixel[1];
+    return width * width + height * height >= this.minArea_;
+  }
+  /**
+   * Returns geometry of last drawn box.
+   * @return {import("../geom/Polygon.js").default} Geometry.
+   * @api
+   */
+  getGeometry() {
+    return this.box_.getGeometry();
+  }
+  /**
+   * Handle pointer drag events.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
+   * @override
+   */
+  handleDragEvent(mapBrowserEvent) {
+    if (!this.startPixel_) {
+      return;
+    }
+    this.box_.setPixels(this.startPixel_, mapBrowserEvent.pixel);
+    this.dispatchEvent(
+      new DragBoxEvent(
+        DragBoxEventType.BOXDRAG,
+        mapBrowserEvent.coordinate,
+        mapBrowserEvent
+      )
+    );
+  }
+  /**
+   * Handle pointer up events.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
+   * @return {boolean} If the event was consumed.
+   * @override
+   */
+  handleUpEvent(mapBrowserEvent) {
+    if (!this.startPixel_) {
+      return false;
+    }
+    const completeBox = this.boxEndCondition_(
+      mapBrowserEvent,
+      this.startPixel_,
+      mapBrowserEvent.pixel
+    );
+    if (completeBox) {
+      this.onBoxEnd(mapBrowserEvent);
+    }
+    this.dispatchEvent(
+      new DragBoxEvent(
+        completeBox ? DragBoxEventType.BOXEND : DragBoxEventType.BOXCANCEL,
+        mapBrowserEvent.coordinate,
+        mapBrowserEvent
+      )
+    );
+    this.box_.setMap(null);
+    this.startPixel_ = null;
+    return false;
+  }
+  /**
+   * Handle pointer down events.
+   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
+   * @return {boolean} If the event was consumed.
+   * @override
+   */
+  handleDownEvent(mapBrowserEvent) {
+    if (this.condition_(mapBrowserEvent)) {
+      this.startPixel_ = mapBrowserEvent.pixel;
+      this.box_.setMap(mapBrowserEvent.map);
+      this.box_.setPixels(this.startPixel_, this.startPixel_);
+      this.dispatchEvent(
+        new DragBoxEvent(
+          DragBoxEventType.BOXSTART,
+          mapBrowserEvent.coordinate,
+          mapBrowserEvent
+        )
+      );
+      return true;
+    }
+    return false;
+  }
+  /**
+   * Function to execute just before `onboxend` is fired
+   * @param {import("../MapBrowserEvent.js").default} event Event.
+   */
+  onBoxEnd(event) {
+  }
+  /**
+   * Activate or deactivate the interaction.
+   * @param {boolean} active Active.
+   * @observable
+   * @api
+   * @override
+   */
+  setActive(active) {
+    if (!active) {
+      this.box_.setMap(null);
+      if (this.startPixel_) {
+        this.dispatchEvent(
+          new DragBoxEvent(DragBoxEventType.BOXCANCEL, this.startPixel_, null)
+        );
+        this.startPixel_ = null;
+      }
+    }
+    super.setActive(active);
+  }
+  /**
+   * @param {import("../Map.js").default|null} map Map.
+   * @override
+   */
+  setMap(map) {
+    const oldMap = this.getMap();
+    if (oldMap) {
+      this.box_.setMap(null);
+      if (this.startPixel_) {
+        this.dispatchEvent(
+          new DragBoxEvent(DragBoxEventType.BOXCANCEL, this.startPixel_, null)
+        );
+        this.startPixel_ = null;
+      }
+    }
+    super.setMap(map);
+  }
+};
+var DragBox_default = DragBox;
+
+// js/gestures.js
+var BOX_MIN_PIXELS = 4;
+function isTextEntry(target) {
+  if (!target || !target.tagName) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+function boxSelectArmed(config, gestures, wants) {
+  if (!config || config.interactive === false) return false;
+  if (gestures.includes("dragPan")) return false;
+  return Boolean(wants("boxSelect"));
+}
+function boxBigEnough(startPixel, endPixel) {
+  return Math.max(
+    Math.abs(endPixel[0] - startPixel[0]),
+    Math.abs(endPixel[1] - startPixel[1])
+  ) >= BOX_MIN_PIXELS;
+}
+function boxModifiers(start, end) {
+  const held = (key) => Boolean(start && start[key] || end && end[key]);
+  return {
+    shift: held("shiftKey"),
+    ctrl: held("ctrlKey"),
+    alt: held("altKey"),
+    meta: held("metaKey")
+  };
+}
+function panKeyArmed(config) {
+  return Boolean(config) && config.interactive !== false && config.panKey === "space";
+}
+function intersectsPolygon(geometry, ring) {
+  if (!geometry || !ring || ring.length < 4) return false;
+  const type = geometry.getType();
+  if (type === "GeometryCollection") {
+    return geometry.getGeometries().some((member) => intersectsPolygon(member, ring));
+  }
+  if (!extentsOverlap(geometry.getExtent(), ringExtent(ring))) return false;
+  const paths = pathsOf(geometry);
+  for (const path of paths) {
+    for (const coordinate of path) {
+      if (insideRing(coordinate, ring)) return true;
+    }
+  }
+  if (type === "Polygon" || type === "MultiPolygon") {
+    for (const corner of ring) {
+      if (geometry.intersectsCoordinate(corner)) return true;
+    }
+  }
+  for (const path of paths) {
+    for (let i = 1; i < path.length; i++) {
+      for (let j = 1; j < ring.length; j++) {
+        if (segmentsCross(path[i - 1], path[i], ring[j - 1], ring[j])) return true;
+      }
+    }
+  }
+  return false;
+}
+function pathsOf(geometry) {
+  const coordinates2 = geometry.getCoordinates();
+  switch (geometry.getType()) {
+    case "Point":
+      return [[coordinates2]];
+    case "MultiPoint":
+      return coordinates2.map((coordinate) => [coordinate]);
+    case "LineString":
+      return [coordinates2];
+    case "MultiLineString":
+    case "Polygon":
+      return coordinates2;
+    case "MultiPolygon":
+      return coordinates2.flat(1);
+    default:
+      return [];
+  }
+}
+function ringExtent(ring) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of ring) {
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  }
+  return [minX, minY, maxX, maxY];
+}
+function extentsOverlap(a, b) {
+  return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+}
+function insideRing([x, y], ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+function orientation(a, b, c) {
+  const value = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  return value > 0 ? 1 : value < 0 ? -1 : 0;
+}
+function onSegment(a, b, c) {
+  return Math.min(a[0], b[0]) <= c[0] && c[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= c[1] && c[1] <= Math.max(a[1], b[1]);
+}
+function segmentsCross(p12, p22, q1, q2) {
+  const o1 = orientation(p12, p22, q1);
+  const o2 = orientation(p12, p22, q2);
+  const o3 = orientation(q1, q2, p12);
+  const o4 = orientation(q1, q2, p22);
+  if (o1 !== o2 && o3 !== o4) return true;
+  return o1 === 0 && onSegment(p12, p22, q1) || o2 === 0 && onSegment(p12, p22, q2) || o3 === 0 && onSegment(q1, q2, p12) || o4 === 0 && onSegment(q1, q2, p22);
+}
+function panKeyClaims(event, { canvas, hovered, body }) {
+  if (!event || event.code !== "Space" && event.key !== " ") return false;
+  if (event.ctrlKey || event.altKey || event.metaKey) return false;
+  const target = event.target;
+  if (isTextEntry(target)) return false;
+  if (target === canvas) return true;
+  return Boolean(hovered) && target === body;
+}
+var PanKey = class {
+  constructor(onChange) {
+    this.held = false;
+    this.onChange = onChange || (() => {
+    });
+  }
+  /**
+   * Returns true when the map took the key. The browser default — scrolling the
+   * page — is prevented for repeats too, or holding Space scrolls in bursts.
+   */
+  keydown(event, context) {
+    if (!context.armed || !panKeyClaims(event, context)) return false;
+    event.preventDefault();
+    this.set(true);
+    return true;
+  }
+  keyup(event) {
+    if (!this.held) return false;
+    if (event.code !== "Space" && event.key !== " ") return false;
+    this.set(false);
+    return true;
+  }
+  /** The window lost focus, the page was hidden, or the map is going away. */
+  reset() {
+    this.set(false);
+  }
+  set(held) {
+    if (this.held === held) return;
+    this.held = held;
+    this.onChange(held);
+  }
+};
+var SelectionBox = class extends DragBox_default {
+  handleDragEvent(mapBrowserEvent) {
+    if (this.targetPointers.length > 1) {
+      this.setActive(false);
+      this.setActive(true);
+      return;
+    }
+    super.handleDragEvent(mapBrowserEvent);
+  }
+};
+var ShapeTranslate = class extends Pointer_default {
+  constructor({ hit, group, enabled, onStart, onFinish, onMove, onEnd }) {
+    super();
+    this.hit = hit;
+    this.group = group;
+    this.enabled = enabled || (() => true);
+    this.onStart = onStart || (() => {
+    });
+    this.onFinish = onFinish || (() => {
+    });
+    this.onMove = onMove || (() => {
+    });
+    this.onEnd = onEnd || (() => {
+    });
+    this.features = null;
+  }
+  handleDownEvent(event) {
+    if (!this.enabled() || this.targetPointers.length > 1 || !primaryAction(event)) return false;
+    if (this.features) return false;
+    const feature = this.hit(event.pixel);
+    if (!feature) return false;
+    this.features = this.group(feature);
+    if (this.features.length === 0) {
+      this.features = null;
+      return false;
+    }
+    this.from = event.coordinate;
+    this.last = event.coordinate;
+    this.startPixel = event.pixel;
+    this.moved = false;
+    this.onStart();
+    return true;
+  }
+  handleEvent(event) {
+    if (this.features && event.type === "pointerdown") this.abandon();
+    return super.handleEvent(event);
+  }
+  handleDragEvent(event) {
+    if (!this.features) return;
+    if (!this.moved && !boxBigEnough(this.startPixel, event.pixel)) return;
+    const dx = event.coordinate[0] - this.last[0];
+    const dy = event.coordinate[1] - this.last[1];
+    if (dx === 0 && dy === 0) return;
+    this.shift(this.features, dx, dy);
+    this.last = event.coordinate;
+    if (!this.moved) this.onMove(this.features);
+    this.moved = true;
+  }
+  shift(features, dx, dy) {
+    features.forEach((feature) => {
+      const geometry = feature.getGeometry();
+      if (geometry) geometry.translate(dx, dy);
+    });
+  }
+  handleUpEvent(event) {
+    if (!this.features) return false;
+    const features = this.features;
+    const moved = this.moved;
+    const from = this.from;
+    const to = this.last;
+    this.features = null;
+    this.onFinish();
+    if (moved) this.onEnd({ features, from, to, event });
+    return false;
+  }
+  setMap(map) {
+    this.abandon();
+    super.setMap(map);
+  }
+  /** Put the shapes back where the press found them, and report nothing. */
+  abandon() {
+    if (!this.features) return;
+    if (this.moved) {
+      this.shift(this.features, this.from[0] - this.last[0], this.from[1] - this.last[1]);
+    }
+    this.features = null;
+    this.onFinish();
+  }
+};
+
+// node_modules/ol/ImageState.js
+var ImageState_default = {
+  IDLE: 0,
+  LOADING: 1,
+  LOADED: 2,
+  ERROR: 3,
+  EMPTY: 4
+};
 
 // node_modules/ol/dom.js
 function createCanvasContext2D(width, height, canvasPool4, settings) {
@@ -1836,7 +5765,7 @@ function asString(color) {
   if (typeof color === "string") {
     return color;
   }
-  return toString(color);
+  return toString2(color);
 }
 var MAX_CACHE_SIZE = 1024;
 var cache2 = {};
@@ -1893,7 +5822,7 @@ function lchaToRgba(color) {
     color[3]
   ];
 }
-function fromString(s) {
+function fromString2(s) {
   if (s === "none") {
     return NO_COLOR;
   }
@@ -1926,9 +5855,9 @@ function asArray(color) {
   if (Array.isArray(color)) {
     return color;
   }
-  return fromString(color);
+  return fromString2(color);
 }
-function toString(color) {
+function toString2(color) {
   let r = color[0];
   if (r != (r | 0)) {
     r = r + 0.5 | 0;
@@ -1944,431 +5873,6 @@ function toString(color) {
   const a = color[3] === void 0 ? 1 : Math.round(color[3] * 1e3) / 1e3;
   return "rgba(" + r + "," + g + "," + b + "," + a + ")";
 }
-
-// node_modules/ol/events.js
-function listen(target, type, listener, thisArg, once) {
-  if (once) {
-    const originalListener = listener;
-    listener = function(event) {
-      target.removeEventListener(type, listener);
-      return originalListener.call(thisArg ?? this, event);
-    };
-  } else if (thisArg && thisArg !== target) {
-    listener = listener.bind(thisArg);
-  }
-  const eventsKey = {
-    target,
-    type,
-    listener
-  };
-  target.addEventListener(type, listener);
-  return eventsKey;
-}
-function listenOnce(target, type, listener, thisArg) {
-  return listen(target, type, listener, thisArg, true);
-}
-function unlistenByKey(key) {
-  if (key && key.target) {
-    key.target.removeEventListener(key.type, key.listener);
-    clear(key);
-  }
-}
-
-// node_modules/ol/events/EventType.js
-var EventType_default = {
-  /**
-   * Generic change event. Triggered when the revision counter is increased.
-   * @event module:ol/events/Event~BaseEvent#change
-   * @api
-   */
-  CHANGE: "change",
-  /**
-   * Generic error event. Triggered when an error occurs.
-   * @event module:ol/events/Event~BaseEvent#error
-   * @api
-   */
-  ERROR: "error",
-  BLUR: "blur",
-  CLEAR: "clear",
-  CONTEXTMENU: "contextmenu",
-  CLICK: "click",
-  DBLCLICK: "dblclick",
-  DRAGENTER: "dragenter",
-  DRAGOVER: "dragover",
-  DROP: "drop",
-  FOCUS: "focus",
-  KEYDOWN: "keydown",
-  KEYPRESS: "keypress",
-  KEYUP: "keyup",
-  LOAD: "load",
-  RESIZE: "resize",
-  TOUCHMOVE: "touchmove",
-  WHEEL: "wheel"
-};
-
-// node_modules/ol/Disposable.js
-var Disposable = class {
-  constructor() {
-    this.disposed = false;
-  }
-  /**
-   * Clean up.
-   */
-  dispose() {
-    if (!this.disposed) {
-      this.disposed = true;
-      this.disposeInternal();
-    }
-  }
-  /**
-   * Extension point for disposable objects.
-   * @protected
-   */
-  disposeInternal() {
-  }
-};
-var Disposable_default = Disposable;
-
-// node_modules/ol/array.js
-function binarySearch(haystack, needle, comparator) {
-  let mid, cmp;
-  comparator = comparator || ascending;
-  let low = 0;
-  let high = haystack.length;
-  let found = false;
-  while (low < high) {
-    mid = low + (high - low >> 1);
-    cmp = +comparator(haystack[mid], needle);
-    if (cmp < 0) {
-      low = mid + 1;
-    } else {
-      high = mid;
-      found = !cmp;
-    }
-  }
-  return found ? low : ~low;
-}
-function ascending(a, b) {
-  return a > b ? 1 : a < b ? -1 : 0;
-}
-function descending(a, b) {
-  return a < b ? 1 : a > b ? -1 : 0;
-}
-function linearFindNearest(arr, target, direction) {
-  if (arr[0] <= target) {
-    return 0;
-  }
-  const n = arr.length;
-  if (target <= arr[n - 1]) {
-    return n - 1;
-  }
-  if (typeof direction === "function") {
-    for (let i = 1; i < n; ++i) {
-      const candidate = arr[i];
-      if (candidate === target) {
-        return i;
-      }
-      if (candidate < target) {
-        if (direction(target, arr[i - 1], candidate) > 0) {
-          return i - 1;
-        }
-        return i;
-      }
-    }
-    return n - 1;
-  }
-  if (direction > 0) {
-    for (let i = 1; i < n; ++i) {
-      if (arr[i] < target) {
-        return i - 1;
-      }
-    }
-    return n - 1;
-  }
-  if (direction < 0) {
-    for (let i = 1; i < n; ++i) {
-      if (arr[i] <= target) {
-        return i;
-      }
-    }
-    return n - 1;
-  }
-  for (let i = 1; i < n; ++i) {
-    if (arr[i] == target) {
-      return i;
-    }
-    if (arr[i] < target) {
-      if (arr[i - 1] - target < target - arr[i]) {
-        return i - 1;
-      }
-      return i;
-    }
-  }
-  return n - 1;
-}
-function reverseSubArray(arr, begin, end) {
-  while (begin < end) {
-    const tmp = arr[begin];
-    arr[begin] = arr[end];
-    arr[end] = tmp;
-    ++begin;
-    --end;
-  }
-}
-function extend2(arr, data) {
-  const extension = Array.isArray(data) ? data : [data];
-  const length = extension.length;
-  for (let i = 0; i < length; i++) {
-    arr[arr.length] = extension[i];
-  }
-}
-function equals3(arr1, arr2) {
-  const len1 = arr1.length;
-  if (len1 !== arr2.length) {
-    return false;
-  }
-  for (let i = 0; i < len1; i++) {
-    if (arr1[i] !== arr2[i]) {
-      return false;
-    }
-  }
-  return true;
-}
-function isSorted(arr, func, strict) {
-  const compare2 = func || ascending;
-  return arr.every(function(currentVal, index) {
-    if (index === 0) {
-      return true;
-    }
-    const res = compare2(arr[index - 1], currentVal);
-    return !(res > 0 || strict && res === 0);
-  });
-}
-
-// node_modules/ol/util.js
-function abstract() {
-  throw new Error("Unimplemented abstract method.");
-}
-var uidCounter_ = 0;
-function getUid(obj) {
-  const uidObj = (
-    /** @type {{ol_uid: (string|undefined)}} */
-    /** @type {unknown} */
-    obj
-  );
-  return uidObj.ol_uid || (uidObj.ol_uid = String(++uidCounter_));
-}
-function isThenable(value) {
-  return !!value && typeof value.then === "function" && typeof value.catch === "function";
-}
-
-// node_modules/ol/functions.js
-function TRUE() {
-  return true;
-}
-function FALSE() {
-  return false;
-}
-function VOID() {
-}
-function memoizeOne(fn) {
-  let lastResult;
-  let lastArgs;
-  let lastThis;
-  return function() {
-    const nextArgs = Array.prototype.slice.call(arguments);
-    if (!lastArgs || this !== lastThis || !equals3(nextArgs, lastArgs)) {
-      lastThis = this;
-      lastArgs = nextArgs;
-      lastResult = fn.apply(this, nextArgs);
-    }
-    return lastResult;
-  };
-}
-function toPromise(getter) {
-  function promiseGetter() {
-    let value;
-    try {
-      value = getter();
-    } catch (err) {
-      return Promise.reject(err);
-    }
-    if (isThenable(value)) {
-      return value;
-    }
-    return Promise.resolve(value);
-  }
-  return promiseGetter();
-}
-
-// node_modules/ol/events/Event.js
-var BaseEvent = class {
-  /**
-   * @param {string} type Type.
-   */
-  constructor(type) {
-    this.propagationStopped;
-    this.defaultPrevented;
-    this.type = type;
-    this.target = null;
-  }
-  /**
-   * Prevent default. This means that no emulated `click`, `singleclick` or `doubleclick` events
-   * will be fired.
-   * @api
-   */
-  preventDefault() {
-    this.defaultPrevented = true;
-  }
-  /**
-   * Stop event propagation.
-   * @api
-   */
-  stopPropagation() {
-    this.propagationStopped = true;
-  }
-};
-var Event_default = BaseEvent;
-
-// node_modules/ol/events/Target.js
-var Target = class extends Disposable_default {
-  /**
-   * @param {*} [target] Default event target for dispatched events.
-   */
-  constructor(target) {
-    super();
-    this.eventTarget_ = target;
-    this.pendingRemovals_ = null;
-    this.dispatching_ = null;
-    this.listeners_ = null;
-  }
-  /**
-   * @param {string} type Type.
-   * @param {import("../events.js").Listener} listener Listener.
-   */
-  addEventListener(type, listener) {
-    if (!type || !listener) {
-      return;
-    }
-    const listeners = this.listeners_ || (this.listeners_ = {});
-    const listenersForType = listeners[type] || (listeners[type] = []);
-    if (!listenersForType.includes(listener)) {
-      listenersForType.push(listener);
-    }
-  }
-  /**
-   * Dispatches an event and calls all listeners listening for events
-   * of this type. The event parameter can either be a string or an
-   * Object with a `type` property.
-   *
-   * @param {import("./Event.js").default|string} event Event object.
-   * @return {boolean|undefined} `false` if anyone called preventDefault on the
-   *     event object or if any of the listeners returned false.
-   * @api
-   */
-  dispatchEvent(event) {
-    const isString = typeof event === "string";
-    const type = isString ? event : event.type;
-    const listeners = this.listeners_ && this.listeners_[type];
-    if (!listeners) {
-      return;
-    }
-    const evt = isString ? new Event_default(event) : (
-      /** @type {Event} */
-      event
-    );
-    if (!evt.target) {
-      evt.target = this.eventTarget_ || this;
-    }
-    const dispatching = this.dispatching_ || (this.dispatching_ = {});
-    const pendingRemovals = this.pendingRemovals_ || (this.pendingRemovals_ = {});
-    if (!(type in dispatching)) {
-      dispatching[type] = 0;
-      pendingRemovals[type] = 0;
-    }
-    ++dispatching[type];
-    let propagate;
-    for (let i = 0, ii = listeners.length; i < ii; ++i) {
-      if ("handleEvent" in listeners[i]) {
-        propagate = /** @type {import("../events.js").ListenerObject} */
-        listeners[i].handleEvent(evt);
-      } else {
-        propagate = /** @type {import("../events.js").ListenerFunction} */
-        listeners[i].call(this, evt);
-      }
-      if (propagate === false || evt.propagationStopped) {
-        propagate = false;
-        break;
-      }
-    }
-    if (--dispatching[type] === 0) {
-      let pr = pendingRemovals[type];
-      delete pendingRemovals[type];
-      while (pr--) {
-        this.removeEventListener(type, VOID);
-      }
-      delete dispatching[type];
-    }
-    return (
-      /** @type {boolean|undefined} */
-      propagate
-    );
-  }
-  /**
-   * Clean up.
-   * @override
-   */
-  disposeInternal() {
-    this.listeners_ && clear(this.listeners_);
-  }
-  /**
-   * Get the listeners for a specified event type. Listeners are returned in the
-   * order that they will be called in.
-   *
-   * @param {string} type Type.
-   * @return {Array<import("../events.js").Listener>|undefined} Listeners.
-   */
-  getListeners(type) {
-    return this.listeners_ && this.listeners_[type] || void 0;
-  }
-  /**
-   * @param {string} [type] Type. If not provided,
-   *     `true` will be returned if this event target has any listeners.
-   * @return {boolean} Has listeners.
-   */
-  hasListener(type) {
-    if (!this.listeners_) {
-      return false;
-    }
-    return type ? type in this.listeners_ : Object.keys(this.listeners_).length > 0;
-  }
-  /**
-   * @param {string} type Type.
-   * @param {import("../events.js").Listener} listener Listener.
-   */
-  removeEventListener(type, listener) {
-    if (!this.listeners_) {
-      return;
-    }
-    const listeners = this.listeners_[type];
-    if (!listeners) {
-      return;
-    }
-    const index = listeners.indexOf(listener);
-    if (index !== -1) {
-      if (this.pendingRemovals_ && type in this.pendingRemovals_) {
-        listeners[index] = VOID;
-        ++this.pendingRemovals_[type];
-      } else {
-        listeners.splice(index, 1);
-        if (listeners.length === 0) {
-          delete this.listeners_[type];
-        }
-      }
-    }
-  }
-};
-var Target_default = Target;
 
 // node_modules/ol/Image.js
 var ImageWrapper = class extends Target_default {
@@ -2943,7 +6447,7 @@ function asColorLike(color) {
     return null;
   }
   if (Array.isArray(color)) {
-    return toString(color);
+    return toString2(color);
   }
   if (typeof color === "object" && "src" in color) {
     return asCanvasPattern(color);
@@ -2988,300 +6492,6 @@ function asCanvasPattern(pattern) {
   );
   return shared.getPattern(cacheKey, pattern.color ?? null);
 }
-
-// node_modules/ol/ObjectEventType.js
-var ObjectEventType_default = {
-  /**
-   * Triggered when a property is changed.
-   * @event module:ol/Object.ObjectEvent#propertychange
-   * @api
-   */
-  PROPERTYCHANGE: "propertychange"
-};
-
-// node_modules/ol/Observable.js
-var Observable = class extends Target_default {
-  constructor() {
-    super();
-    this.on = /** @type {ObservableOnSignature<import("./events.js").EventsKey>} */
-    this.onInternal;
-    this.once = /** @type {ObservableOnSignature<import("./events.js").EventsKey>} */
-    this.onceInternal;
-    this.un = /** @type {ObservableOnSignature<void>} */
-    this.unInternal;
-    this.revision_ = 0;
-  }
-  /**
-   * Increases the revision counter and dispatches a 'change' event.
-   * @api
-   */
-  changed() {
-    ++this.revision_;
-    this.dispatchEvent(EventType_default.CHANGE);
-  }
-  /**
-   * Get the version number for this object.  Each time the object is modified,
-   * its version number will be incremented.
-   * @return {number} Revision.
-   * @api
-   */
-  getRevision() {
-    return this.revision_;
-  }
-  /**
-   * @param {string|Array<string>} type Type.
-   * @param {function((Event|import("./events/Event.js").default)): ?} listener Listener.
-   * @return {import("./events.js").EventsKey|Array<import("./events.js").EventsKey>} Event key.
-   * @protected
-   */
-  onInternal(type, listener) {
-    if (Array.isArray(type)) {
-      const len = type.length;
-      const keys = new Array(len);
-      for (let i = 0; i < len; ++i) {
-        keys[i] = listen(this, type[i], listener);
-      }
-      return keys;
-    }
-    return listen(
-      this,
-      /** @type {string} */
-      type,
-      listener
-    );
-  }
-  /**
-   * @param {string|Array<string>} type Type.
-   * @param {function((Event|import("./events/Event.js").default)): ?} listener Listener.
-   * @return {import("./events.js").EventsKey|Array<import("./events.js").EventsKey>} Event key.
-   * @protected
-   */
-  onceInternal(type, listener) {
-    let key;
-    if (Array.isArray(type)) {
-      const len = type.length;
-      key = new Array(len);
-      for (let i = 0; i < len; ++i) {
-        key[i] = listenOnce(this, type[i], listener);
-      }
-    } else {
-      key = listenOnce(
-        this,
-        /** @type {string} */
-        type,
-        listener
-      );
-    }
-    listener.ol_key = key;
-    return key;
-  }
-  /**
-   * Unlisten for a certain type of event.
-   * @param {string|Array<string>} type Type.
-   * @param {function((Event|import("./events/Event.js").default)): ?} listener Listener.
-   * @protected
-   */
-  unInternal(type, listener) {
-    const key = (
-      /** @type {ListenerWithKey} */
-      listener.ol_key
-    );
-    if (key) {
-      unByKey(key);
-    } else if (Array.isArray(type)) {
-      for (let i = 0, ii = type.length; i < ii; ++i) {
-        this.removeEventListener(type[i], listener);
-      }
-    } else {
-      this.removeEventListener(type, listener);
-    }
-  }
-};
-Observable.prototype.on;
-Observable.prototype.once;
-Observable.prototype.un;
-function unByKey(key) {
-  if (Array.isArray(key)) {
-    for (let i = 0, ii = key.length; i < ii; ++i) {
-      unlistenByKey(key[i]);
-    }
-  } else {
-    unlistenByKey(
-      /** @type {import("./events.js").EventsKey} */
-      key
-    );
-  }
-}
-var Observable_default = Observable;
-
-// node_modules/ol/Object.js
-var ObjectEvent = class extends Event_default {
-  /**
-   * @param {string} type The event type.
-   * @param {string} key The property name.
-   * @param {*} oldValue The old value for `key`.
-   */
-  constructor(type, key, oldValue) {
-    super(type);
-    this.key = key;
-    this.oldValue = oldValue;
-  }
-};
-var BaseObject = class extends Observable_default {
-  /**
-   * @param {NoInfer<Properties>} [values] An object with key-value pairs.
-   */
-  constructor(values) {
-    super();
-    this.on;
-    this.once;
-    this.un;
-    getUid(this);
-    this.values_ = null;
-    if (values !== void 0) {
-      this.setProperties(values);
-    }
-  }
-  /**
-   * Gets a value.
-   * @param {string} key Key name.
-   * @return {*} Value.
-   * @api
-   */
-  get(key) {
-    let value;
-    if (this.values_ && this.values_.hasOwnProperty(key)) {
-      value = this.values_[key];
-    }
-    return value;
-  }
-  /**
-   * Get a list of object property names.
-   * @return {Array<string>} List of property names.
-   * @api
-   */
-  getKeys() {
-    return this.values_ && Object.keys(this.values_) || [];
-  }
-  /**
-   * Get an object of all property names and values.
-   * @return {NoInfer<Properties>} Object.
-   * @api
-   */
-  getProperties() {
-    return (
-      /** @type {NoInfer<Properties>} */
-      this.values_ && Object.assign({}, this.values_) || {}
-    );
-  }
-  /**
-   * Get an object of all property names and values.
-   * @return {Partial<NoInfer<Properties>>?} Object.
-   */
-  getPropertiesInternal() {
-    return this.values_;
-  }
-  /**
-   * @return {boolean} The object has properties.
-   */
-  hasProperties() {
-    return !!this.values_;
-  }
-  /**
-   * @param {string} key Key name.
-   * @param {*} oldValue Old value.
-   */
-  notify(key, oldValue) {
-    let eventType;
-    eventType = `change:${key}`;
-    if (this.hasListener(eventType)) {
-      this.dispatchEvent(new ObjectEvent(eventType, key, oldValue));
-    }
-    eventType = ObjectEventType_default.PROPERTYCHANGE;
-    if (this.hasListener(eventType)) {
-      this.dispatchEvent(new ObjectEvent(eventType, key, oldValue));
-    }
-  }
-  /**
-   * @param {string} key Key name.
-   * @param {import("./events.js").Listener} listener Listener.
-   */
-  addChangeListener(key, listener) {
-    this.addEventListener(`change:${key}`, listener);
-  }
-  /**
-   * @param {string} key Key name.
-   * @param {import("./events.js").Listener} listener Listener.
-   */
-  removeChangeListener(key, listener) {
-    this.removeEventListener(`change:${key}`, listener);
-  }
-  /**
-   * Sets a value.
-   * @param {string} key Key name.
-   * @param {*} value Value.
-   * @param {boolean} [silent] Update without triggering an event.
-   * @api
-   */
-  set(key, value, silent) {
-    const values = (
-      /** @type {Object<string, *>} */
-      this.values_ || (this.values_ = /** @type {Partial<NoInfer<Properties>>} */
-      {})
-    );
-    if (silent) {
-      values[key] = value;
-    } else {
-      const oldValue = values[key];
-      values[key] = value;
-      if (oldValue !== value) {
-        this.notify(key, oldValue);
-      }
-    }
-  }
-  /**
-   * Sets a collection of key-value pairs.  Note that this changes any existing
-   * properties and adds new ones (it does not remove any existing properties).
-   * @param {Partial<NoInfer<Properties>>} values Values.
-   * @param {boolean} [silent] Update without triggering an event.
-   * @api
-   */
-  setProperties(values, silent) {
-    for (const key in values) {
-      this.set(key, values[key], silent);
-    }
-  }
-  /**
-   * Apply any properties from another object without triggering events.
-   * @param {BaseObject} source The source object.
-   * @protected
-   */
-  applyProperties(source) {
-    if (!source.values_) {
-      return;
-    }
-    Object.assign(this.values_ || (this.values_ = {}), source.values_);
-  }
-  /**
-   * Unsets a property.
-   * @param {string} key Key name.
-   * @param {boolean} [silent] Unset without triggering an event.
-   * @api
-   */
-  unset(key, silent) {
-    if (this.values_ && key in this.values_) {
-      const oldValue = this.values_[key];
-      delete this.values_[key];
-      if (isEmpty2(this.values_)) {
-        this.values_ = null;
-      }
-      if (!silent) {
-        this.notify(key, oldValue);
-      }
-    }
-  }
-};
-var Object_default = BaseObject;
 
 // node_modules/ol/css.js
 var CLASS_HIDDEN = "ol-hidden";
@@ -3643,7 +6853,7 @@ function executeLabelInstructions(label, context) {
 function hasArea(size) {
   return size[0] > 0 && size[1] > 0;
 }
-function scale2(size, ratio, dest) {
+function scale4(size, ratio, dest) {
   if (dest === void 0) {
     dest = [0, 0];
   }
@@ -6011,7 +9221,7 @@ var Popups = class {
     this.onPostrender = () => this.position();
     roverMap.map.on("postrender", this.onPostrender);
     this.onKeydown = (event) => {
-      if (event.key === "Escape") this.close();
+      if (event.key === "Escape" && !isTextEntry(event.target)) this.close();
     };
     document.addEventListener("keydown", this.onKeydown);
     this.onClick = (event) => {
@@ -6476,49 +9686,6 @@ var MapBrowserEvent = class extends MapEvent_default {
   }
 };
 var MapBrowserEvent_default = MapBrowserEvent;
-
-// node_modules/ol/MapBrowserEventType.js
-var MapBrowserEventType_default = {
-  /**
-   * A true single click with no dragging and no double click. Note that this
-   * event is delayed by 250 ms to ensure that it is not a double click.
-   * @event module:ol/MapBrowserEvent~MapBrowserEvent#singleclick
-   * @api
-   */
-  SINGLECLICK: "singleclick",
-  /**
-   * A click with no dragging. A double click will fire two of this.
-   * @event module:ol/MapBrowserEvent~MapBrowserEvent#click
-   * @api
-   */
-  CLICK: EventType_default.CLICK,
-  /**
-   * A true double click, with no dragging.
-   * @event module:ol/MapBrowserEvent~MapBrowserEvent#dblclick
-   * @api
-   */
-  DBLCLICK: EventType_default.DBLCLICK,
-  /**
-   * Triggered when a pointer is dragged.
-   * @event module:ol/MapBrowserEvent~MapBrowserEvent#pointerdrag
-   * @api
-   */
-  POINTERDRAG: "pointerdrag",
-  /**
-   * Triggered when a pointer is moved. Note that on touch devices this is
-   * triggered when the map is panned, so is not the same as mousemove.
-   * @event module:ol/MapBrowserEvent~MapBrowserEvent#pointermove
-   * @api
-   */
-  POINTERMOVE: "pointermove",
-  POINTERDOWN: "pointerdown",
-  POINTERUP: "pointerup",
-  POINTEROVER: "pointerover",
-  POINTEROUT: "pointerout",
-  POINTERENTER: "pointerenter",
-  POINTERLEAVE: "pointerleave",
-  POINTERCANCEL: "pointercancel"
-};
 
 // node_modules/ol/pointer/EventType.js
 var EventType_default2 = {
@@ -7256,2288 +10423,6 @@ function createExtent(extent, onlyCenter, smooth) {
 }
 function none(center) {
   return center;
-}
-
-// node_modules/ol/easing.js
-function easeIn(t) {
-  return Math.pow(t, 3);
-}
-function easeOut(t) {
-  return 1 - easeIn(1 - t);
-}
-function inAndOut(t) {
-  return 3 * t * t - 2 * t * t * t;
-}
-function linear(t) {
-  return t;
-}
-
-// node_modules/ol/transform.js
-var IDENTITY_TRANSFORM = [1, 0, 0, 1, 0, 0];
-var tmp_ = new Array(6);
-function create() {
-  return IDENTITY_TRANSFORM.slice(0);
-}
-function reset(transform2) {
-  return set(transform2, 1, 0, 0, 1, 0, 0);
-}
-function multiply(transform1, transform2) {
-  const a12 = transform1[0];
-  const b12 = transform1[1];
-  const c1 = transform1[2];
-  const d1 = transform1[3];
-  const e1 = transform1[4];
-  const f1 = transform1[5];
-  const a22 = transform2[0];
-  const b22 = transform2[1];
-  const c2 = transform2[2];
-  const d2 = transform2[3];
-  const e2 = transform2[4];
-  const f2 = transform2[5];
-  transform1[0] = a12 * a22 + c1 * b22;
-  transform1[1] = b12 * a22 + d1 * b22;
-  transform1[2] = a12 * c2 + c1 * d2;
-  transform1[3] = b12 * c2 + d1 * d2;
-  transform1[4] = a12 * e2 + c1 * f2 + e1;
-  transform1[5] = b12 * e2 + d1 * f2 + f1;
-  return transform1;
-}
-function set(transform2, a, b, c, d, e, f) {
-  transform2[0] = a;
-  transform2[1] = b;
-  transform2[2] = c;
-  transform2[3] = d;
-  transform2[4] = e;
-  transform2[5] = f;
-  return transform2;
-}
-function setFromArray(transform1, transform2) {
-  transform1[0] = transform2[0];
-  transform1[1] = transform2[1];
-  transform1[2] = transform2[2];
-  transform1[3] = transform2[3];
-  transform1[4] = transform2[4];
-  transform1[5] = transform2[5];
-  return transform1;
-}
-function apply(transform2, coordinate) {
-  const x = coordinate[0];
-  const y = coordinate[1];
-  coordinate[0] = transform2[0] * x + transform2[2] * y + transform2[4];
-  coordinate[1] = transform2[1] * x + transform2[3] * y + transform2[5];
-  return coordinate;
-}
-function scale3(transform2, x, y) {
-  return multiply(transform2, set(tmp_, x, 0, 0, y, 0, 0));
-}
-function translate(transform2, dx, dy) {
-  return multiply(transform2, set(tmp_, 1, 0, 0, 1, dx, dy));
-}
-function compose(transform2, dx1, dy1, sx, sy, angle, dx2, dy2) {
-  const sin = Math.sin(angle);
-  const cos = Math.cos(angle);
-  transform2[0] = sx * cos;
-  transform2[1] = sy * sin;
-  transform2[2] = -sx * sin;
-  transform2[3] = sy * cos;
-  transform2[4] = dx2 * sx * cos - dy2 * sx * sin + dx1;
-  transform2[5] = dx2 * sy * sin + dy2 * sy * cos + dy1;
-  return transform2;
-}
-function makeInverse(target, source) {
-  const det = determinant(source);
-  assert(det !== 0, "Transformation matrix cannot be inverted");
-  const a = source[0];
-  const b = source[1];
-  const c = source[2];
-  const d = source[3];
-  const e = source[4];
-  const f = source[5];
-  target[0] = d / det;
-  target[1] = -b / det;
-  target[2] = -c / det;
-  target[3] = a / det;
-  target[4] = (c * f - d * e) / det;
-  target[5] = -(a * f - b * e) / det;
-  return target;
-}
-function determinant(mat) {
-  return mat[0] * mat[3] - mat[1] * mat[2];
-}
-var matrixPrecision = [1e5, 1e5, 1e5, 1e5, 2, 2];
-function toString2(mat) {
-  const transformString = "matrix(" + mat.join(", ") + ")";
-  return transformString;
-}
-function fromString2(cssTransform) {
-  const values = cssTransform.substring(7, cssTransform.length - 1).split(",");
-  return values.map(parseFloat);
-}
-function equivalent2(cssTransform1, cssTransform2) {
-  const mat1 = fromString2(cssTransform1);
-  const mat2 = fromString2(cssTransform2);
-  for (let i = 0; i < 6; ++i) {
-    if (Math.round((mat1[i] - mat2[i]) * matrixPrecision[i]) !== 0) {
-      return false;
-    }
-  }
-  return true;
-}
-
-// node_modules/ol/geom/flat/transform.js
-function transform2D(flatCoordinates, offset, end, stride, transform2, dest, destinationStride) {
-  dest = dest ? dest : [];
-  destinationStride = destinationStride ? destinationStride : 2;
-  let i = 0;
-  for (let j = offset; j < end; j += stride) {
-    const x = flatCoordinates[j];
-    const y = flatCoordinates[j + 1];
-    dest[i++] = transform2[0] * x + transform2[2] * y + transform2[4];
-    dest[i++] = transform2[1] * x + transform2[3] * y + transform2[5];
-    for (let k = 2; k < destinationStride; k++) {
-      dest[i++] = flatCoordinates[j + k];
-    }
-  }
-  if (dest && dest.length != i) {
-    dest.length = i;
-  }
-  return dest;
-}
-function rotate2(flatCoordinates, offset, end, stride, angle, anchor2, dest) {
-  dest = dest ? dest : [];
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const anchorX = anchor2[0];
-  const anchorY = anchor2[1];
-  let i = 0;
-  for (let j = offset; j < end; j += stride) {
-    const deltaX = flatCoordinates[j] - anchorX;
-    const deltaY = flatCoordinates[j + 1] - anchorY;
-    dest[i++] = anchorX + deltaX * cos - deltaY * sin;
-    dest[i++] = anchorY + deltaX * sin + deltaY * cos;
-    for (let k = j + 2; k < j + stride; ++k) {
-      dest[i++] = flatCoordinates[k];
-    }
-  }
-  if (dest && dest.length != i) {
-    dest.length = i;
-  }
-  return dest;
-}
-function scale4(flatCoordinates, offset, end, stride, sx, sy, anchor2, dest) {
-  dest = dest ? dest : [];
-  const anchorX = anchor2[0];
-  const anchorY = anchor2[1];
-  let i = 0;
-  for (let j = offset; j < end; j += stride) {
-    const deltaX = flatCoordinates[j] - anchorX;
-    const deltaY = flatCoordinates[j + 1] - anchorY;
-    dest[i++] = anchorX + sx * deltaX;
-    dest[i++] = anchorY + sy * deltaY;
-    for (let k = j + 2; k < j + stride; ++k) {
-      dest[i++] = flatCoordinates[k];
-    }
-  }
-  if (dest && dest.length != i) {
-    dest.length = i;
-  }
-  return dest;
-}
-function translate2(flatCoordinates, offset, end, stride, deltaX, deltaY, dest) {
-  dest = dest ? dest : [];
-  let i = 0;
-  for (let j = offset; j < end; j += stride) {
-    dest[i++] = flatCoordinates[j] + deltaX;
-    dest[i++] = flatCoordinates[j + 1] + deltaY;
-    for (let k = j + 2; k < j + stride; ++k) {
-      dest[i++] = flatCoordinates[k];
-    }
-  }
-  if (dest && dest.length != i) {
-    dest.length = i;
-  }
-  return dest;
-}
-
-// node_modules/ol/geom/Geometry.js
-var tmpTransform = create();
-var tmpPoint = [NaN, NaN];
-var Geometry = class extends Object_default {
-  constructor() {
-    super();
-    this.extent_ = createEmpty();
-    this.extentRevision_ = -1;
-    this.simplifiedGeometryMaxMinSquaredTolerance = 0;
-    this.simplifiedGeometryRevision = 0;
-    this.simplifyTransformedInternal = memoizeOne(
-      (revision, squaredTolerance, transform2) => {
-        if (!transform2) {
-          return this.getSimplifiedGeometry(squaredTolerance);
-        }
-        const clone2 = this.clone();
-        clone2.applyTransform(transform2);
-        return clone2.getSimplifiedGeometry(squaredTolerance);
-      }
-    );
-  }
-  /**
-   * Get a transformed and simplified version of the geometry.
-   * @abstract
-   * @param {number} squaredTolerance Squared tolerance.
-   * @param {import("../proj.js").TransformFunction} [transform] Optional transform function.
-   * @return {Geometry} Simplified geometry.
-   */
-  simplifyTransformed(squaredTolerance, transform2) {
-    return this.simplifyTransformedInternal(
-      this.getRevision(),
-      squaredTolerance,
-      transform2
-    );
-  }
-  /**
-   * Make a complete copy of the geometry.
-   * @abstract
-   * @return {!Geometry} Clone.
-   */
-  clone() {
-    return abstract();
-  }
-  /**
-   * @abstract
-   * @param {number} x X.
-   * @param {number} y Y.
-   * @param {import("../coordinate.js").Coordinate} closestPoint Closest point.
-   * @param {number} minSquaredDistance Minimum squared distance.
-   * @return {number} Minimum squared distance.
-   */
-  closestPointXY(x, y, closestPoint, minSquaredDistance) {
-    return abstract();
-  }
-  /**
-   * @param {number} x X.
-   * @param {number} y Y.
-   * @return {boolean} Contains (x, y).
-   */
-  containsXY(x, y) {
-    return this.closestPointXY(x, y, tmpPoint, Number.MIN_VALUE) === 0;
-  }
-  /**
-   * Return the closest point of the geometry to the passed point as
-   * {@link module:ol/coordinate~Coordinate coordinate}.
-   * @param {import("../coordinate.js").Coordinate} point Point.
-   * @param {import("../coordinate.js").Coordinate} [closestPoint] Closest point.
-   * @return {import("../coordinate.js").Coordinate} Closest point.
-   * @api
-   */
-  getClosestPoint(point, closestPoint) {
-    closestPoint = closestPoint ? closestPoint : [NaN, NaN];
-    this.closestPointXY(point[0], point[1], closestPoint, Infinity);
-    return closestPoint;
-  }
-  /**
-   * Returns true if this geometry includes the specified coordinate. If the
-   * coordinate is on the boundary of the geometry, returns false.
-   * @param {import("../coordinate.js").Coordinate} coordinate Coordinate.
-   * @return {boolean} Contains coordinate.
-   * @api
-   */
-  intersectsCoordinate(coordinate) {
-    return this.containsXY(coordinate[0], coordinate[1]);
-  }
-  /**
-   * @abstract
-   * @param {import("../extent.js").Extent} extent Extent.
-   * @protected
-   * @return {import("../extent.js").Extent} extent Extent.
-   */
-  computeExtent(extent) {
-    return abstract();
-  }
-  /**
-   * Get the extent of the geometry.
-   * @param {import("../extent.js").Extent} [extent] Extent.
-   * @return {import("../extent.js").Extent} extent Extent.
-   * @api
-   */
-  getExtent(extent) {
-    if (this.extentRevision_ != this.getRevision()) {
-      const extent2 = this.computeExtent(this.extent_);
-      if (isNaN(extent2[0]) || isNaN(extent2[1])) {
-        createOrUpdateEmpty(extent2);
-      }
-      this.extentRevision_ = this.getRevision();
-    }
-    return returnOrUpdate(this.extent_, extent);
-  }
-  /**
-   * Rotate the geometry around a given coordinate. This modifies the geometry
-   * coordinates in place.
-   * @abstract
-   * @param {number} angle Rotation angle in radians.
-   * @param {import("../coordinate.js").Coordinate} anchor The rotation center.
-   * @api
-   */
-  rotate(angle, anchor2) {
-    abstract();
-  }
-  /**
-   * Scale the geometry (with an optional origin).  This modifies the geometry
-   * coordinates in place.
-   * @abstract
-   * @param {number} sx The scaling factor in the x-direction.
-   * @param {number} [sy] The scaling factor in the y-direction (defaults to sx).
-   * @param {import("../coordinate.js").Coordinate} [anchor] The scale origin (defaults to the center
-   *     of the geometry extent).
-   * @api
-   */
-  scale(sx, sy, anchor2) {
-    abstract();
-  }
-  /**
-   * Create a simplified version of this geometry.  For linestrings, this uses
-   * the [Douglas Peucker](https://en.wikipedia.org/wiki/Ramer-Douglas-Peucker_algorithm)
-   * algorithm.  For polygons, a quantization-based
-   * simplification is used to preserve topology.
-   * @param {number} tolerance The tolerance distance for simplification.
-   * @return {Geometry} A new, simplified version of the original geometry.
-   * @api
-   */
-  simplify(tolerance) {
-    return this.getSimplifiedGeometry(tolerance * tolerance);
-  }
-  /**
-   * Create a simplified version of this geometry using the Douglas Peucker
-   * algorithm.
-   * See https://en.wikipedia.org/wiki/Ramer-Douglas-Peucker_algorithm.
-   * @abstract
-   * @param {number} squaredTolerance Squared tolerance.
-   * @return {Geometry} Simplified geometry.
-   */
-  getSimplifiedGeometry(squaredTolerance) {
-    return abstract();
-  }
-  /**
-   * Get the type of this geometry.
-   * @abstract
-   * @return {Type} Geometry type.
-   */
-  getType() {
-    return abstract();
-  }
-  /**
-   * Apply a transform function to the coordinates of the geometry.
-   * The geometry is modified in place.
-   * If you do not want the geometry modified in place, first `clone()` it and
-   * then use this function on the clone.
-   * @abstract
-   * @param {import("../proj.js").TransformFunction} transformFn Transform function.
-   * Called with a flat array of geometry coordinates.
-   */
-  applyTransform(transformFn) {
-    abstract();
-  }
-  /**
-   * Test if the geometry and the passed extent intersect.
-   * @abstract
-   * @param {import("../extent.js").Extent} extent Extent.
-   * @return {boolean} `true` if the geometry and the extent intersect.
-   */
-  intersectsExtent(extent) {
-    return abstract();
-  }
-  /**
-   * Translate the geometry.  This modifies the geometry coordinates in place.  If
-   * instead you want a new geometry, first `clone()` this geometry.
-   * @abstract
-   * @param {number} deltaX Delta X.
-   * @param {number} deltaY Delta Y.
-   * @api
-   */
-  translate(deltaX, deltaY) {
-    abstract();
-  }
-  /**
-   * Transform each coordinate of the geometry from one coordinate reference
-   * system to another. The geometry is modified in place.
-   * For example, a line will be transformed to a line and a circle to a circle.
-   * If you do not want the geometry modified in place, first `clone()` it and
-   * then use this function on the clone.
-   *
-   * @param {import("../proj.js").ProjectionLike} source The current projection.  Can be a
-   *     string identifier or a {@link module:ol/proj/Projection~Projection} object.
-   * @param {import("../proj.js").ProjectionLike} destination The desired projection.  Can be a
-   *     string identifier or a {@link module:ol/proj/Projection~Projection} object.
-   * @return {this} This geometry.  Note that original geometry is
-   *     modified in place.
-   * @api
-   */
-  transform(source, destination) {
-    const sourceProj = get3(source);
-    if (!sourceProj) {
-      return this;
-    }
-    const transformFn = sourceProj.getUnits() == "tile-pixels" ? (
-      /**
-       * @param {Array<number>} inCoordinates Input coordinates.
-       * @param {Array<number>} outCoordinates Output coordinates.
-       * @param {number} stride Stride.
-       * @return {Array<number>} Output coordinates.
-       */
-      function(inCoordinates, outCoordinates, stride) {
-        const pixelExtent = sourceProj.getExtent();
-        const projectedExtent = sourceProj.getWorldExtent();
-        const scale6 = getHeight(projectedExtent) / getHeight(pixelExtent);
-        compose(
-          tmpTransform,
-          projectedExtent[0],
-          projectedExtent[3],
-          scale6,
-          -scale6,
-          0,
-          0,
-          0
-        );
-        const transformed = transform2D(
-          inCoordinates,
-          0,
-          inCoordinates.length,
-          stride,
-          tmpTransform,
-          outCoordinates
-        );
-        const projTransform = getTransform(sourceProj, destination);
-        if (projTransform) {
-          return projTransform(transformed, transformed, stride);
-        }
-        return transformed;
-      }
-    ) : getTransform(sourceProj, destination);
-    if (transformFn) {
-      this.applyTransform(
-        /** @type {import("../proj.js").TransformFunction} */
-        transformFn
-      );
-    }
-    return this;
-  }
-};
-var Geometry_default = Geometry;
-
-// node_modules/ol/geom/SimpleGeometry.js
-var SimpleGeometry = class extends Geometry_default {
-  constructor() {
-    super();
-    this.layout = "XY";
-    this.stride = 2;
-    this.flatCoordinates;
-  }
-  /**
-   * @param {import("../extent.js").Extent} extent Extent.
-   * @protected
-   * @return {import("../extent.js").Extent} extent Extent.
-   * @override
-   */
-  computeExtent(extent) {
-    return createOrUpdateFromFlatCoordinates(
-      this.flatCoordinates,
-      0,
-      this.flatCoordinates.length,
-      this.stride,
-      extent
-    );
-  }
-  /**
-   * @abstract
-   * @return {Array<*> | null} Coordinates.
-   */
-  getCoordinates() {
-    return abstract();
-  }
-  /**
-   * Return the first coordinate of the geometry.
-   * @return {import("../coordinate.js").Coordinate} First coordinate.
-   * @api
-   */
-  getFirstCoordinate() {
-    return this.flatCoordinates.slice(0, this.stride);
-  }
-  /**
-   * @return {Array<number>} Flat coordinates.
-   */
-  getFlatCoordinates() {
-    return this.flatCoordinates;
-  }
-  /**
-   * Return the last coordinate of the geometry.
-   * @return {import("../coordinate.js").Coordinate} Last point.
-   * @api
-   */
-  getLastCoordinate() {
-    return this.flatCoordinates.slice(
-      this.flatCoordinates.length - this.stride
-    );
-  }
-  /**
-   * Return the {@link import("./Geometry.js").GeometryLayout layout} of the geometry.
-   * @return {import("./Geometry.js").GeometryLayout} Layout.
-   * @api
-   */
-  getLayout() {
-    return this.layout;
-  }
-  /**
-   * Create a simplified version of this geometry using the Douglas Peucker algorithm.
-   * @param {number} squaredTolerance Squared tolerance.
-   * @return {SimpleGeometry} Simplified geometry.
-   * @override
-   */
-  getSimplifiedGeometry(squaredTolerance) {
-    if (this.simplifiedGeometryRevision !== this.getRevision()) {
-      this.simplifiedGeometryMaxMinSquaredTolerance = 0;
-      this.simplifiedGeometryRevision = this.getRevision();
-    }
-    if (squaredTolerance < 0 || this.simplifiedGeometryMaxMinSquaredTolerance !== 0 && squaredTolerance <= this.simplifiedGeometryMaxMinSquaredTolerance) {
-      return this;
-    }
-    const simplifiedGeometry = this.getSimplifiedGeometryInternal(squaredTolerance);
-    const simplifiedFlatCoordinates = simplifiedGeometry.getFlatCoordinates();
-    if (simplifiedFlatCoordinates.length < this.flatCoordinates.length) {
-      return simplifiedGeometry;
-    }
-    this.simplifiedGeometryMaxMinSquaredTolerance = squaredTolerance;
-    return this;
-  }
-  /**
-   * @param {number} squaredTolerance Squared tolerance.
-   * @return {SimpleGeometry} Simplified geometry.
-   * @protected
-   */
-  getSimplifiedGeometryInternal(squaredTolerance) {
-    return this;
-  }
-  /**
-   * @return {number} Stride.
-   */
-  getStride() {
-    return this.stride;
-  }
-  /**
-   * @param {import("./Geometry.js").GeometryLayout} layout Layout.
-   * @param {Array<number>} flatCoordinates Flat coordinates.
-   */
-  setFlatCoordinates(layout, flatCoordinates) {
-    this.stride = getStrideForLayout(layout);
-    this.layout = layout;
-    this.flatCoordinates = flatCoordinates;
-  }
-  /**
-   * @abstract
-   * @param {!Array<*>} coordinates Coordinates.
-   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
-   */
-  setCoordinates(coordinates2, layout) {
-    abstract();
-  }
-  /**
-   * @param {import("./Geometry.js").GeometryLayout|undefined} layout Layout.
-   * @param {Array<*>} coordinates Coordinates.
-   * @param {number} nesting Nesting.
-   * @protected
-   */
-  setLayout(layout, coordinates2, nesting) {
-    let stride;
-    if (layout) {
-      stride = getStrideForLayout(layout);
-    } else {
-      for (let i = 0; i < nesting; ++i) {
-        if (coordinates2.length === 0) {
-          this.layout = "XY";
-          this.stride = 2;
-          return;
-        }
-        coordinates2 = /** @type {Array<unknown>} */
-        coordinates2[0];
-      }
-      stride = coordinates2.length;
-      layout = getLayoutForStride(stride);
-    }
-    this.layout = layout;
-    this.stride = stride;
-  }
-  /**
-   * Apply a transform function to the coordinates of the geometry.
-   * The geometry is modified in place.
-   * If you do not want the geometry modified in place, first `clone()` it and
-   * then use this function on the clone.
-   * @param {import("../proj.js").TransformFunction} transformFn Transform function.
-   * Called with a flat array of geometry coordinates.
-   * @api
-   * @override
-   */
-  applyTransform(transformFn) {
-    if (this.flatCoordinates) {
-      transformFn(
-        this.flatCoordinates,
-        this.flatCoordinates,
-        this.layout.startsWith("XYZ") ? 3 : 2,
-        this.stride
-      );
-      this.changed();
-    }
-  }
-  /**
-   * Rotate the geometry around a given coordinate. This modifies the geometry
-   * coordinates in place.
-   * @param {number} angle Rotation angle in counter-clockwise radians.
-   * @param {import("../coordinate.js").Coordinate} anchor The rotation center.
-   * @api
-   * @override
-   */
-  rotate(angle, anchor2) {
-    const flatCoordinates = this.getFlatCoordinates();
-    if (flatCoordinates) {
-      const stride = this.getStride();
-      rotate2(
-        flatCoordinates,
-        0,
-        flatCoordinates.length,
-        stride,
-        angle,
-        anchor2,
-        flatCoordinates
-      );
-      this.changed();
-    }
-  }
-  /**
-   * Scale the geometry (with an optional origin).  This modifies the geometry
-   * coordinates in place.
-   * @param {number} sx The scaling factor in the x-direction.
-   * @param {number} [sy] The scaling factor in the y-direction (defaults to sx).
-   * @param {import("../coordinate.js").Coordinate} [anchor] The scale origin (defaults to the center
-   *     of the geometry extent).
-   * @api
-   * @override
-   */
-  scale(sx, sy, anchor2) {
-    if (sy === void 0) {
-      sy = sx;
-    }
-    if (!anchor2) {
-      anchor2 = getCenter(this.getExtent());
-    }
-    const flatCoordinates = this.getFlatCoordinates();
-    if (flatCoordinates) {
-      const stride = this.getStride();
-      scale4(
-        flatCoordinates,
-        0,
-        flatCoordinates.length,
-        stride,
-        sx,
-        sy,
-        anchor2,
-        flatCoordinates
-      );
-      this.changed();
-    }
-  }
-  /**
-   * Translate the geometry.  This modifies the geometry coordinates in place.  If
-   * instead you want a new geometry, first `clone()` this geometry.
-   * @param {number} deltaX Delta X.
-   * @param {number} deltaY Delta Y.
-   * @api
-   * @override
-   */
-  translate(deltaX, deltaY) {
-    const flatCoordinates = this.getFlatCoordinates();
-    if (flatCoordinates) {
-      const stride = this.getStride();
-      translate2(
-        flatCoordinates,
-        0,
-        flatCoordinates.length,
-        stride,
-        deltaX,
-        deltaY,
-        flatCoordinates
-      );
-      this.changed();
-    }
-  }
-};
-function getLayoutForStride(stride) {
-  let layout;
-  if (stride == 2) {
-    layout = "XY";
-  } else if (stride == 3) {
-    layout = "XYZ";
-  } else if (stride == 4) {
-    layout = "XYZM";
-  }
-  return (
-    /** @type {import("./Geometry.js").GeometryLayout} */
-    layout
-  );
-}
-function getStrideForLayout(layout) {
-  let stride;
-  if (layout == "XY") {
-    stride = 2;
-  } else if (layout == "XYZ" || layout == "XYM") {
-    stride = 3;
-  } else if (layout == "XYZM") {
-    stride = 4;
-  }
-  return (
-    /** @type {number} */
-    stride
-  );
-}
-function transformGeom2D(simpleGeometry, transform2, dest) {
-  const flatCoordinates = simpleGeometry.getFlatCoordinates();
-  if (!flatCoordinates) {
-    return null;
-  }
-  const stride = simpleGeometry.getStride();
-  return transform2D(
-    flatCoordinates,
-    0,
-    flatCoordinates.length,
-    stride,
-    transform2,
-    dest
-  );
-}
-var SimpleGeometry_default = SimpleGeometry;
-
-// node_modules/ol/geom/flat/area.js
-function linearRing(flatCoordinates, offset, end, stride) {
-  let twiceArea = 0;
-  const x0 = flatCoordinates[end - stride];
-  const y0 = flatCoordinates[end - stride + 1];
-  let dx1 = 0;
-  let dy1 = 0;
-  for (; offset < end; offset += stride) {
-    const dx2 = flatCoordinates[offset] - x0;
-    const dy2 = flatCoordinates[offset + 1] - y0;
-    twiceArea += dy1 * dx2 - dx1 * dy2;
-    dx1 = dx2;
-    dy1 = dy2;
-  }
-  return twiceArea / 2;
-}
-function linearRings(flatCoordinates, offset, ends, stride) {
-  let area = 0;
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    const end = ends[i];
-    area += linearRing(flatCoordinates, offset, end, stride);
-    offset = end;
-  }
-  return area;
-}
-function linearRingss(flatCoordinates, offset, endss, stride) {
-  let area = 0;
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    const ends = endss[i];
-    area += linearRings(flatCoordinates, offset, ends, stride);
-    offset = ends[ends.length - 1];
-  }
-  return area;
-}
-
-// node_modules/ol/geom/flat/closest.js
-function assignClosest(flatCoordinates, offset1, offset2, stride, x, y, closestPoint) {
-  const x1 = flatCoordinates[offset1];
-  const y1 = flatCoordinates[offset1 + 1];
-  const dx = flatCoordinates[offset2] - x1;
-  const dy = flatCoordinates[offset2 + 1] - y1;
-  let offset;
-  if (dx === 0 && dy === 0) {
-    offset = offset1;
-  } else {
-    const t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
-    if (t > 1) {
-      offset = offset2;
-    } else if (t > 0) {
-      for (let i = 0; i < stride; ++i) {
-        closestPoint[i] = lerp(
-          flatCoordinates[offset1 + i],
-          flatCoordinates[offset2 + i],
-          t
-        );
-      }
-      closestPoint.length = stride;
-      return;
-    } else {
-      offset = offset1;
-    }
-  }
-  for (let i = 0; i < stride; ++i) {
-    closestPoint[i] = flatCoordinates[offset + i];
-  }
-  closestPoint.length = stride;
-}
-function maxSquaredDelta(flatCoordinates, offset, end, stride, max) {
-  let x1 = flatCoordinates[offset];
-  let y1 = flatCoordinates[offset + 1];
-  for (offset += stride; offset < end; offset += stride) {
-    const x2 = flatCoordinates[offset];
-    const y2 = flatCoordinates[offset + 1];
-    const squaredDelta = squaredDistance(x1, y1, x2, y2);
-    if (squaredDelta > max) {
-      max = squaredDelta;
-    }
-    x1 = x2;
-    y1 = y2;
-  }
-  return max;
-}
-function arrayMaxSquaredDelta(flatCoordinates, offset, ends, stride, max) {
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    const end = ends[i];
-    max = maxSquaredDelta(flatCoordinates, offset, end, stride, max);
-    offset = end;
-  }
-  return max;
-}
-function multiArrayMaxSquaredDelta(flatCoordinates, offset, endss, stride, max) {
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    const ends = endss[i];
-    max = arrayMaxSquaredDelta(flatCoordinates, offset, ends, stride, max);
-    offset = ends[ends.length - 1];
-  }
-  return max;
-}
-function assignClosestPoint(flatCoordinates, offset, end, stride, maxDelta, isRing, x, y, closestPoint, minSquaredDistance, tmpPoint2) {
-  if (offset == end) {
-    return minSquaredDistance;
-  }
-  let i, squaredDistance3;
-  if (maxDelta === 0) {
-    squaredDistance3 = squaredDistance(
-      x,
-      y,
-      flatCoordinates[offset],
-      flatCoordinates[offset + 1]
-    );
-    if (squaredDistance3 < minSquaredDistance) {
-      for (i = 0; i < stride; ++i) {
-        closestPoint[i] = flatCoordinates[offset + i];
-      }
-      closestPoint.length = stride;
-      return squaredDistance3;
-    }
-    return minSquaredDistance;
-  }
-  tmpPoint2 = tmpPoint2 ? tmpPoint2 : [NaN, NaN];
-  let index = offset + stride;
-  while (index < end) {
-    assignClosest(
-      flatCoordinates,
-      index - stride,
-      index,
-      stride,
-      x,
-      y,
-      tmpPoint2
-    );
-    squaredDistance3 = squaredDistance(x, y, tmpPoint2[0], tmpPoint2[1]);
-    if (squaredDistance3 < minSquaredDistance) {
-      minSquaredDistance = squaredDistance3;
-      for (i = 0; i < stride; ++i) {
-        closestPoint[i] = tmpPoint2[i];
-      }
-      closestPoint.length = stride;
-      index += stride;
-    } else {
-      index += stride * Math.max(
-        (Math.sqrt(squaredDistance3) - Math.sqrt(minSquaredDistance)) / maxDelta | 0,
-        1
-      );
-    }
-  }
-  if (isRing) {
-    assignClosest(
-      flatCoordinates,
-      end - stride,
-      offset,
-      stride,
-      x,
-      y,
-      tmpPoint2
-    );
-    squaredDistance3 = squaredDistance(x, y, tmpPoint2[0], tmpPoint2[1]);
-    if (squaredDistance3 < minSquaredDistance) {
-      minSquaredDistance = squaredDistance3;
-      for (i = 0; i < stride; ++i) {
-        closestPoint[i] = tmpPoint2[i];
-      }
-      closestPoint.length = stride;
-    }
-  }
-  return minSquaredDistance;
-}
-function assignClosestArrayPoint(flatCoordinates, offset, ends, stride, maxDelta, isRing, x, y, closestPoint, minSquaredDistance, tmpPoint2) {
-  tmpPoint2 = tmpPoint2 ? tmpPoint2 : [NaN, NaN];
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    const end = ends[i];
-    minSquaredDistance = assignClosestPoint(
-      flatCoordinates,
-      offset,
-      end,
-      stride,
-      maxDelta,
-      isRing,
-      x,
-      y,
-      closestPoint,
-      minSquaredDistance,
-      tmpPoint2
-    );
-    offset = end;
-  }
-  return minSquaredDistance;
-}
-function assignClosestMultiArrayPoint(flatCoordinates, offset, endss, stride, maxDelta, isRing, x, y, closestPoint, minSquaredDistance, tmpPoint2) {
-  tmpPoint2 = tmpPoint2 ? tmpPoint2 : [NaN, NaN];
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    const ends = endss[i];
-    minSquaredDistance = assignClosestArrayPoint(
-      flatCoordinates,
-      offset,
-      ends,
-      stride,
-      maxDelta,
-      isRing,
-      x,
-      y,
-      closestPoint,
-      minSquaredDistance,
-      tmpPoint2
-    );
-    offset = ends[ends.length - 1];
-  }
-  return minSquaredDistance;
-}
-
-// node_modules/ol/geom/flat/deflate.js
-function deflateCoordinate(flatCoordinates, offset, coordinate, stride) {
-  for (let i = 0; i < stride; ++i) {
-    flatCoordinates[offset++] = coordinate[i];
-  }
-  return offset;
-}
-function deflateCoordinates(flatCoordinates, offset, coordinates2, stride) {
-  for (let i = 0, ii = coordinates2.length; i < ii; ++i) {
-    const coordinate = coordinates2[i];
-    for (let j = 0; j < stride; ++j) {
-      flatCoordinates[offset++] = coordinate[j];
-    }
-  }
-  return offset;
-}
-function deflateCoordinatesArray(flatCoordinates, offset, coordinatess, stride, ends) {
-  ends = ends ? ends : [];
-  let i = 0;
-  for (let j = 0, jj = coordinatess.length; j < jj; ++j) {
-    const end = deflateCoordinates(
-      flatCoordinates,
-      offset,
-      coordinatess[j],
-      stride
-    );
-    ends[i++] = end;
-    offset = end;
-  }
-  ends.length = i;
-  return ends;
-}
-function deflateMultiCoordinatesArray(flatCoordinates, offset, coordinatesss, stride, endss) {
-  endss = endss ? endss : [];
-  let i = 0;
-  for (let j = 0, jj = coordinatesss.length; j < jj; ++j) {
-    const ends = deflateCoordinatesArray(
-      flatCoordinates,
-      offset,
-      coordinatesss[j],
-      stride,
-      endss[i]
-    );
-    if (ends.length === 0) {
-      ends[0] = offset;
-    }
-    endss[i++] = ends;
-    offset = ends[ends.length - 1];
-  }
-  endss.length = i;
-  return endss;
-}
-
-// node_modules/ol/geom/flat/inflate.js
-function inflateCoordinates(flatCoordinates, offset, end, stride, coordinates2) {
-  coordinates2 = coordinates2 !== void 0 ? coordinates2 : [];
-  let i = 0;
-  for (let j = offset; j < end; j += stride) {
-    coordinates2[i++] = flatCoordinates.slice(j, j + stride);
-  }
-  coordinates2.length = i;
-  return coordinates2;
-}
-function inflateCoordinatesArray(flatCoordinates, offset, ends, stride, coordinatess) {
-  coordinatess = coordinatess !== void 0 ? coordinatess : [];
-  let i = 0;
-  for (let j = 0, jj = ends.length; j < jj; ++j) {
-    const end = ends[j];
-    coordinatess[i++] = inflateCoordinates(
-      flatCoordinates,
-      offset,
-      end,
-      stride,
-      coordinatess[i]
-    );
-    offset = end;
-  }
-  coordinatess.length = i;
-  return coordinatess;
-}
-function inflateMultiCoordinatesArray(flatCoordinates, offset, endss, stride, coordinatesss) {
-  coordinatesss = coordinatesss !== void 0 ? coordinatesss : [];
-  let i = 0;
-  for (let j = 0, jj = endss.length; j < jj; ++j) {
-    const ends = endss[j];
-    coordinatesss[i++] = ends.length === 1 && ends[0] === offset ? [] : inflateCoordinatesArray(
-      flatCoordinates,
-      offset,
-      ends,
-      stride,
-      coordinatesss[i]
-    );
-    offset = ends[ends.length - 1];
-  }
-  coordinatesss.length = i;
-  return coordinatesss;
-}
-
-// node_modules/ol/geom/flat/contains.js
-function linearRingContainsExtent(flatCoordinates, offset, end, stride, extent) {
-  const outside = forEachCorner(
-    extent,
-    /**
-     * @param {import("../../coordinate.js").Coordinate} coordinate Coordinate.
-     * @return {boolean} Contains (x, y).
-     */
-    function(coordinate) {
-      return !linearRingContainsXY(
-        flatCoordinates,
-        offset,
-        end,
-        stride,
-        coordinate[0],
-        coordinate[1]
-      );
-    }
-  );
-  return !outside;
-}
-function linearRingContainsXY(flatCoordinates, offset, end, stride, x, y) {
-  let wn = 0;
-  let x1 = flatCoordinates[end - stride];
-  let y1 = flatCoordinates[end - stride + 1];
-  for (; offset < end; offset += stride) {
-    const x2 = flatCoordinates[offset];
-    const y2 = flatCoordinates[offset + 1];
-    if (y1 <= y) {
-      if (y2 > y && (x2 - x1) * (y - y1) - (x - x1) * (y2 - y1) > 0) {
-        wn++;
-      }
-    } else if (y2 <= y && (x2 - x1) * (y - y1) - (x - x1) * (y2 - y1) < 0) {
-      wn--;
-    }
-    x1 = x2;
-    y1 = y2;
-  }
-  return wn !== 0;
-}
-function linearRingsContainsXY(flatCoordinates, offset, ends, stride, x, y) {
-  if (ends.length === 0) {
-    return false;
-  }
-  if (!linearRingContainsXY(flatCoordinates, offset, ends[0], stride, x, y)) {
-    return false;
-  }
-  for (let i = 1, ii = ends.length; i < ii; ++i) {
-    if (linearRingContainsXY(flatCoordinates, ends[i - 1], ends[i], stride, x, y)) {
-      return false;
-    }
-  }
-  return true;
-}
-function linearRingssContainsXY(flatCoordinates, offset, endss, stride, x, y) {
-  if (endss.length === 0) {
-    return false;
-  }
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    const ends = endss[i];
-    if (linearRingsContainsXY(flatCoordinates, offset, ends, stride, x, y)) {
-      return true;
-    }
-    offset = ends[ends.length - 1];
-  }
-  return false;
-}
-
-// node_modules/ol/geom/flat/segments.js
-function forEach(flatCoordinates, offset, end, stride, callback) {
-  let ret;
-  offset += stride;
-  for (; offset < end; offset += stride) {
-    ret = callback(
-      flatCoordinates.slice(offset - stride, offset),
-      flatCoordinates.slice(offset, offset + stride)
-    );
-    if (ret) {
-      return ret;
-    }
-  }
-  return false;
-}
-function getIntersectionPoint(segment1, segment2) {
-  const [a, b] = segment1;
-  const [c, d] = segment2;
-  const t = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0])) / ((a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]));
-  const u = ((a[0] - c[0]) * (a[1] - b[1]) - (a[1] - c[1]) * (a[0] - b[0])) / ((a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]));
-  if (0 <= t && t <= 1 && 0 <= u && u <= 1) {
-    return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
-  }
-  return void 0;
-}
-
-// node_modules/ol/geom/flat/intersectsextent.js
-function intersectsLineString(flatCoordinates, offset, end, stride, extent, coordinatesExtent) {
-  coordinatesExtent = coordinatesExtent ?? extendFlatCoordinates(createEmpty(), flatCoordinates, offset, end, stride);
-  if (!intersects(extent, coordinatesExtent)) {
-    return false;
-  }
-  if (coordinatesExtent[0] >= extent[0] && coordinatesExtent[2] <= extent[2] || coordinatesExtent[1] >= extent[1] && coordinatesExtent[3] <= extent[3]) {
-    return true;
-  }
-  return forEach(
-    flatCoordinates,
-    offset,
-    end,
-    stride,
-    /**
-     * @param {import("../../coordinate.js").Coordinate} point1 Start point.
-     * @param {import("../../coordinate.js").Coordinate} point2 End point.
-     * @return {boolean} `true` if the segment and the extent intersect,
-     *     `false` otherwise.
-     */
-    function(point1, point2) {
-      return intersectsSegment(extent, point1, point2);
-    }
-  );
-}
-function intersectsLineStringArray(flatCoordinates, offset, ends, stride, extent) {
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    if (intersectsLineString(flatCoordinates, offset, ends[i], stride, extent)) {
-      return true;
-    }
-    offset = ends[i];
-  }
-  return false;
-}
-function intersectsLinearRing(flatCoordinates, offset, end, stride, extent) {
-  if (intersectsLineString(flatCoordinates, offset, end, stride, extent)) {
-    return true;
-  }
-  if (linearRingContainsXY(
-    flatCoordinates,
-    offset,
-    end,
-    stride,
-    extent[0],
-    extent[1]
-  )) {
-    return true;
-  }
-  if (linearRingContainsXY(
-    flatCoordinates,
-    offset,
-    end,
-    stride,
-    extent[0],
-    extent[3]
-  )) {
-    return true;
-  }
-  if (linearRingContainsXY(
-    flatCoordinates,
-    offset,
-    end,
-    stride,
-    extent[2],
-    extent[1]
-  )) {
-    return true;
-  }
-  if (linearRingContainsXY(
-    flatCoordinates,
-    offset,
-    end,
-    stride,
-    extent[2],
-    extent[3]
-  )) {
-    return true;
-  }
-  return false;
-}
-function intersectsLinearRingArray(flatCoordinates, offset, ends, stride, extent) {
-  if (!intersectsLinearRing(flatCoordinates, offset, ends[0], stride, extent)) {
-    return false;
-  }
-  if (ends.length === 1) {
-    return true;
-  }
-  for (let i = 1, ii = ends.length; i < ii; ++i) {
-    if (linearRingContainsExtent(
-      flatCoordinates,
-      ends[i - 1],
-      ends[i],
-      stride,
-      extent
-    )) {
-      if (!intersectsLineString(
-        flatCoordinates,
-        ends[i - 1],
-        ends[i],
-        stride,
-        extent
-      )) {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-function intersectsLinearRingMultiArray(flatCoordinates, offset, endss, stride, extent) {
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    const ends = endss[i];
-    if (intersectsLinearRingArray(flatCoordinates, offset, ends, stride, extent)) {
-      return true;
-    }
-    offset = ends[ends.length - 1];
-  }
-  return false;
-}
-
-// node_modules/ol/geom/flat/simplify.js
-function douglasPeucker(flatCoordinates, offset, end, stride, squaredTolerance, simplifiedFlatCoordinates, simplifiedOffset) {
-  const n = (end - offset) / stride;
-  if (n < 3) {
-    for (; offset < end; offset += stride) {
-      simplifiedFlatCoordinates[simplifiedOffset++] = flatCoordinates[offset];
-      simplifiedFlatCoordinates[simplifiedOffset++] = flatCoordinates[offset + 1];
-    }
-    return simplifiedOffset;
-  }
-  const markers = new Array(n);
-  markers[0] = 1;
-  markers[n - 1] = 1;
-  const stack = [offset, end - stride];
-  let index = 0;
-  while (stack.length > 0) {
-    const last = (
-      /** @type {number} */
-      stack.pop()
-    );
-    const first = (
-      /** @type {number} */
-      stack.pop()
-    );
-    let maxSquaredDistance = 0;
-    const x1 = flatCoordinates[first];
-    const y1 = flatCoordinates[first + 1];
-    const x2 = flatCoordinates[last];
-    const y2 = flatCoordinates[last + 1];
-    for (let i = first + stride; i < last; i += stride) {
-      const x = flatCoordinates[i];
-      const y = flatCoordinates[i + 1];
-      const squaredDistance3 = squaredSegmentDistance(x, y, x1, y1, x2, y2);
-      if (squaredDistance3 > maxSquaredDistance) {
-        index = i;
-        maxSquaredDistance = squaredDistance3;
-      }
-    }
-    if (maxSquaredDistance > squaredTolerance) {
-      markers[(index - offset) / stride] = 1;
-      if (first + stride < index) {
-        stack.push(first, index);
-      }
-      if (index + stride < last) {
-        stack.push(index, last);
-      }
-    }
-  }
-  for (let i = 0; i < n; ++i) {
-    if (markers[i]) {
-      simplifiedFlatCoordinates[simplifiedOffset++] = flatCoordinates[offset + i * stride];
-      simplifiedFlatCoordinates[simplifiedOffset++] = flatCoordinates[offset + i * stride + 1];
-    }
-  }
-  return simplifiedOffset;
-}
-function douglasPeuckerArray(flatCoordinates, offset, ends, stride, squaredTolerance, simplifiedFlatCoordinates, simplifiedOffset, simplifiedEnds) {
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    const end = ends[i];
-    simplifiedOffset = douglasPeucker(
-      flatCoordinates,
-      offset,
-      end,
-      stride,
-      squaredTolerance,
-      simplifiedFlatCoordinates,
-      simplifiedOffset
-    );
-    simplifiedEnds.push(simplifiedOffset);
-    offset = end;
-  }
-  return simplifiedOffset;
-}
-function snap(value, tolerance) {
-  return tolerance * Math.round(value / tolerance);
-}
-function quantize(flatCoordinates, offset, end, stride, tolerance, simplifiedFlatCoordinates, simplifiedOffset) {
-  if (offset == end) {
-    return simplifiedOffset;
-  }
-  let x1 = snap(flatCoordinates[offset], tolerance);
-  let y1 = snap(flatCoordinates[offset + 1], tolerance);
-  offset += stride;
-  simplifiedFlatCoordinates[simplifiedOffset++] = x1;
-  simplifiedFlatCoordinates[simplifiedOffset++] = y1;
-  let x2, y2;
-  do {
-    x2 = snap(flatCoordinates[offset], tolerance);
-    y2 = snap(flatCoordinates[offset + 1], tolerance);
-    offset += stride;
-    if (offset == end) {
-      simplifiedFlatCoordinates[simplifiedOffset++] = x2;
-      simplifiedFlatCoordinates[simplifiedOffset++] = y2;
-      return simplifiedOffset;
-    }
-  } while (x2 == x1 && y2 == y1);
-  while (offset < end) {
-    const x3 = snap(flatCoordinates[offset], tolerance);
-    const y3 = snap(flatCoordinates[offset + 1], tolerance);
-    offset += stride;
-    if (x3 == x2 && y3 == y2) {
-      continue;
-    }
-    const dx1 = x2 - x1;
-    const dy1 = y2 - y1;
-    const dx2 = x3 - x1;
-    const dy2 = y3 - y1;
-    if (dx1 * dy2 == dy1 * dx2 && (dx1 < 0 && dx2 < dx1 || dx1 == dx2 || dx1 > 0 && dx2 > dx1) && (dy1 < 0 && dy2 < dy1 || dy1 == dy2 || dy1 > 0 && dy2 > dy1)) {
-      x2 = x3;
-      y2 = y3;
-      continue;
-    }
-    simplifiedFlatCoordinates[simplifiedOffset++] = x2;
-    simplifiedFlatCoordinates[simplifiedOffset++] = y2;
-    x1 = x2;
-    y1 = y2;
-    x2 = x3;
-    y2 = y3;
-  }
-  simplifiedFlatCoordinates[simplifiedOffset++] = x2;
-  simplifiedFlatCoordinates[simplifiedOffset++] = y2;
-  return simplifiedOffset;
-}
-function quantizeArray(flatCoordinates, offset, ends, stride, tolerance, simplifiedFlatCoordinates, simplifiedOffset, simplifiedEnds) {
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    const end = ends[i];
-    simplifiedOffset = quantize(
-      flatCoordinates,
-      offset,
-      end,
-      stride,
-      tolerance,
-      simplifiedFlatCoordinates,
-      simplifiedOffset
-    );
-    simplifiedEnds.push(simplifiedOffset);
-    offset = end;
-  }
-  return simplifiedOffset;
-}
-function quantizeMultiArray(flatCoordinates, offset, endss, stride, tolerance, simplifiedFlatCoordinates, simplifiedOffset, simplifiedEndss) {
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    const ends = endss[i];
-    const simplifiedEnds = [];
-    simplifiedOffset = quantizeArray(
-      flatCoordinates,
-      offset,
-      ends,
-      stride,
-      tolerance,
-      simplifiedFlatCoordinates,
-      simplifiedOffset,
-      simplifiedEnds
-    );
-    simplifiedEndss.push(simplifiedEnds);
-    offset = ends[ends.length - 1];
-  }
-  return simplifiedOffset;
-}
-
-// node_modules/ol/geom/LinearRing.js
-var LinearRing = class _LinearRing extends SimpleGeometry_default {
-  /**
-   * @param {Array<import("../coordinate.js").Coordinate>|Array<number>} coordinates Coordinates.
-   *     For internal use, flat coordinates in combination with `layout` are also accepted.
-   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
-   */
-  constructor(coordinates2, layout) {
-    super();
-    this.maxDelta_ = -1;
-    this.maxDeltaRevision_ = -1;
-    if (layout !== void 0 && !Array.isArray(coordinates2[0])) {
-      this.setFlatCoordinates(
-        layout,
-        /** @type {Array<number>} */
-        coordinates2
-      );
-    } else {
-      this.setCoordinates(
-        /** @type {Array<import("../coordinate.js").Coordinate>} */
-        coordinates2,
-        layout
-      );
-    }
-  }
-  /**
-   * Make a complete copy of the geometry.
-   * @return {!LinearRing} Clone.
-   * @api
-   * @override
-   */
-  clone() {
-    return new _LinearRing(this.flatCoordinates.slice(), this.layout);
-  }
-  /**
-   * @param {number} x X.
-   * @param {number} y Y.
-   * @param {import("../coordinate.js").Coordinate} closestPoint Closest point.
-   * @param {number} minSquaredDistance Minimum squared distance.
-   * @return {number} Minimum squared distance.
-   * @override
-   */
-  closestPointXY(x, y, closestPoint, minSquaredDistance) {
-    if (minSquaredDistance < closestSquaredDistanceXY(this.getExtent(), x, y)) {
-      return minSquaredDistance;
-    }
-    if (this.maxDeltaRevision_ != this.getRevision()) {
-      this.maxDelta_ = Math.sqrt(
-        maxSquaredDelta(
-          this.flatCoordinates,
-          0,
-          this.flatCoordinates.length,
-          this.stride,
-          0
-        )
-      );
-      this.maxDeltaRevision_ = this.getRevision();
-    }
-    return assignClosestPoint(
-      this.flatCoordinates,
-      0,
-      this.flatCoordinates.length,
-      this.stride,
-      this.maxDelta_,
-      true,
-      x,
-      y,
-      closestPoint,
-      minSquaredDistance
-    );
-  }
-  /**
-   * Return the area of the linear ring on projected plane.
-   * @return {number} Area (on projected plane).
-   * @api
-   */
-  getArea() {
-    return linearRing(
-      this.flatCoordinates,
-      0,
-      this.flatCoordinates.length,
-      this.stride
-    );
-  }
-  /**
-   * Return the coordinates of the linear ring.
-   * @return {Array<import("../coordinate.js").Coordinate>} Coordinates.
-   * @api
-   * @override
-   */
-  getCoordinates() {
-    return inflateCoordinates(
-      this.flatCoordinates,
-      0,
-      this.flatCoordinates.length,
-      this.stride
-    );
-  }
-  /**
-   * @param {number} squaredTolerance Squared tolerance.
-   * @return {LinearRing} Simplified LinearRing.
-   * @protected
-   * @override
-   */
-  getSimplifiedGeometryInternal(squaredTolerance) {
-    const simplifiedFlatCoordinates = [];
-    simplifiedFlatCoordinates.length = douglasPeucker(
-      this.flatCoordinates,
-      0,
-      this.flatCoordinates.length,
-      this.stride,
-      squaredTolerance,
-      simplifiedFlatCoordinates,
-      0
-    );
-    return new _LinearRing(simplifiedFlatCoordinates, "XY");
-  }
-  /**
-   * Get the type of this geometry.
-   * @return {import("./Geometry.js").Type} Geometry type.
-   * @api
-   * @override
-   */
-  getType() {
-    return "LinearRing";
-  }
-  /**
-   * Test if the geometry and the passed extent intersect. A linear ring is
-   * treated as a line string for this test.
-   * @param {import("../extent.js").Extent} extent Extent.
-   * @return {boolean} `true` if the geometry and the extent intersect.
-   * @api
-   * @override
-   */
-  intersectsExtent(extent) {
-    return intersectsLineString(
-      this.flatCoordinates,
-      0,
-      this.flatCoordinates.length,
-      this.stride,
-      extent
-    );
-  }
-  /**
-   * Set the coordinates of the linear ring.
-   * @param {!Array<import("../coordinate.js").Coordinate>} coordinates Coordinates.
-   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
-   * @api
-   * @override
-   */
-  setCoordinates(coordinates2, layout) {
-    this.setLayout(layout, coordinates2, 1);
-    if (!this.flatCoordinates) {
-      this.flatCoordinates = [];
-    }
-    this.flatCoordinates.length = deflateCoordinates(
-      this.flatCoordinates,
-      0,
-      coordinates2,
-      this.stride
-    );
-    this.changed();
-  }
-};
-var LinearRing_default = LinearRing;
-
-// node_modules/ol/geom/Point.js
-var Point = class _Point extends SimpleGeometry_default {
-  /**
-   * @param {import("../coordinate.js").Coordinate} coordinates Coordinates.
-   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
-   */
-  constructor(coordinates2, layout) {
-    super();
-    this.setCoordinates(coordinates2, layout);
-  }
-  /**
-   * Make a complete copy of the geometry.
-   * @return {!Point} Clone.
-   * @api
-   * @override
-   */
-  clone() {
-    const point = new _Point(this.flatCoordinates.slice(), this.layout);
-    point.applyProperties(this);
-    return point;
-  }
-  /**
-   * @param {number} x X.
-   * @param {number} y Y.
-   * @param {import("../coordinate.js").Coordinate} closestPoint Closest point.
-   * @param {number} minSquaredDistance Minimum squared distance.
-   * @return {number} Minimum squared distance.
-   * @override
-   */
-  closestPointXY(x, y, closestPoint, minSquaredDistance) {
-    const flatCoordinates = this.flatCoordinates;
-    const squaredDistance3 = squaredDistance(
-      x,
-      y,
-      flatCoordinates[0],
-      flatCoordinates[1]
-    );
-    if (squaredDistance3 < minSquaredDistance) {
-      const stride = this.stride;
-      for (let i = 0; i < stride; ++i) {
-        closestPoint[i] = flatCoordinates[i];
-      }
-      closestPoint.length = stride;
-      return squaredDistance3;
-    }
-    return minSquaredDistance;
-  }
-  /**
-   * Return the coordinate of the point.
-   * @return {import("../coordinate.js").Coordinate} Coordinates.
-   * @api
-   * @override
-   */
-  getCoordinates() {
-    return this.flatCoordinates.slice();
-  }
-  /**
-   * @param {import("../extent.js").Extent} extent Extent.
-   * @protected
-   * @return {import("../extent.js").Extent} extent Extent.
-   * @override
-   */
-  computeExtent(extent) {
-    return createOrUpdateFromCoordinate(this.flatCoordinates, extent);
-  }
-  /**
-   * Get the type of this geometry.
-   * @return {import("./Geometry.js").Type} Geometry type.
-   * @api
-   * @override
-   */
-  getType() {
-    return "Point";
-  }
-  /**
-   * Test if the geometry and the passed extent intersect.
-   * @param {import("../extent.js").Extent} extent Extent.
-   * @return {boolean} `true` if the geometry and the extent intersect.
-   * @api
-   * @override
-   */
-  intersectsExtent(extent) {
-    return containsXY(extent, this.flatCoordinates[0], this.flatCoordinates[1]);
-  }
-  /**
-   * @param {!Array<*>} coordinates Coordinates.
-   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
-   * @api
-   * @override
-   */
-  setCoordinates(coordinates2, layout) {
-    this.setLayout(layout, coordinates2, 0);
-    if (!this.flatCoordinates) {
-      this.flatCoordinates = [];
-    }
-    this.flatCoordinates.length = deflateCoordinate(
-      this.flatCoordinates,
-      0,
-      coordinates2,
-      this.stride
-    );
-    this.changed();
-  }
-};
-var Point_default = Point;
-
-// node_modules/ol/geom/flat/interiorpoint.js
-function getInteriorPointOfArray(flatCoordinates, offset, ends, stride, flatCenters, flatCentersOffset, dest) {
-  let i, ii, x, x1, x2, y1, y2;
-  const y = flatCenters[flatCentersOffset + 1];
-  const intersections = [];
-  for (let r = 0, rr = ends.length; r < rr; ++r) {
-    const end = ends[r];
-    x1 = flatCoordinates[end - stride];
-    y1 = flatCoordinates[end - stride + 1];
-    for (i = offset; i < end; i += stride) {
-      x2 = flatCoordinates[i];
-      y2 = flatCoordinates[i + 1];
-      if (y <= y1 && y2 <= y || y1 <= y && y <= y2) {
-        x = (y - y1) / (y2 - y1) * (x2 - x1) + x1;
-        intersections.push(x);
-      }
-      x1 = x2;
-      y1 = y2;
-    }
-  }
-  let pointX = NaN;
-  let maxSegmentLength = -Infinity;
-  intersections.sort(ascending);
-  x1 = intersections[0];
-  for (i = 1, ii = intersections.length; i < ii; ++i) {
-    x2 = intersections[i];
-    const segmentLength = Math.abs(x2 - x1);
-    if (segmentLength > maxSegmentLength) {
-      x = (x1 + x2) / 2;
-      if (linearRingsContainsXY(flatCoordinates, offset, ends, stride, x, y)) {
-        pointX = x;
-        maxSegmentLength = segmentLength;
-      }
-    }
-    x1 = x2;
-  }
-  if (isNaN(pointX)) {
-    pointX = flatCenters[flatCentersOffset];
-  }
-  if (dest) {
-    dest.push(pointX, y, maxSegmentLength);
-    return dest;
-  }
-  return [pointX, y, maxSegmentLength];
-}
-function getInteriorPointsOfMultiArray(flatCoordinates, offset, endss, stride, flatCenters) {
-  let interiorPoints = [];
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    const ends = endss[i];
-    interiorPoints = getInteriorPointOfArray(
-      flatCoordinates,
-      offset,
-      ends,
-      stride,
-      flatCenters,
-      2 * i,
-      interiorPoints
-    );
-    offset = ends[ends.length - 1];
-  }
-  return interiorPoints;
-}
-
-// node_modules/ol/geom/flat/reverse.js
-function coordinates(flatCoordinates, offset, end, stride) {
-  while (offset < end - stride) {
-    for (let i = 0; i < stride; ++i) {
-      const tmp = flatCoordinates[offset + i];
-      flatCoordinates[offset + i] = flatCoordinates[end - stride + i];
-      flatCoordinates[end - stride + i] = tmp;
-    }
-    offset += stride;
-    end -= stride;
-  }
-}
-
-// node_modules/ol/geom/flat/orient.js
-function linearRingIsClockwise(flatCoordinates, offset, end, stride) {
-  let edge = 0;
-  let x1 = flatCoordinates[end - stride];
-  let y1 = flatCoordinates[end - stride + 1];
-  for (; offset < end; offset += stride) {
-    const x2 = flatCoordinates[offset];
-    const y2 = flatCoordinates[offset + 1];
-    edge += (x2 - x1) * (y2 + y1);
-    x1 = x2;
-    y1 = y2;
-  }
-  return edge === 0 ? void 0 : edge > 0;
-}
-function linearRingsAreOriented(flatCoordinates, offset, ends, stride, right) {
-  right = right !== void 0 ? right : false;
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    const end = ends[i];
-    const isClockwise = linearRingIsClockwise(
-      flatCoordinates,
-      offset,
-      end,
-      stride
-    );
-    if (i === 0) {
-      if (right && isClockwise || !right && !isClockwise) {
-        return false;
-      }
-    } else {
-      if (right && !isClockwise || !right && isClockwise) {
-        return false;
-      }
-    }
-    offset = end;
-  }
-  return true;
-}
-function linearRingssAreOriented(flatCoordinates, offset, endss, stride, right) {
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    const ends = endss[i];
-    if (!linearRingsAreOriented(flatCoordinates, offset, ends, stride, right)) {
-      return false;
-    }
-    if (ends.length) {
-      offset = ends[ends.length - 1];
-    }
-  }
-  return true;
-}
-function orientLinearRings(flatCoordinates, offset, ends, stride, right) {
-  right = right !== void 0 ? right : false;
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    const end = ends[i];
-    const isClockwise = linearRingIsClockwise(
-      flatCoordinates,
-      offset,
-      end,
-      stride
-    );
-    const reverse = i === 0 ? right && isClockwise || !right && !isClockwise : right && !isClockwise || !right && isClockwise;
-    if (reverse) {
-      coordinates(flatCoordinates, offset, end, stride);
-    }
-    offset = end;
-  }
-  return offset;
-}
-function orientLinearRingsArray(flatCoordinates, offset, endss, stride, right) {
-  for (let i = 0, ii = endss.length; i < ii; ++i) {
-    offset = orientLinearRings(
-      flatCoordinates,
-      offset,
-      endss[i],
-      stride,
-      right
-    );
-  }
-  return offset;
-}
-function inflateEnds(flatCoordinates, ends) {
-  const endss = [];
-  let offset = 0;
-  let prevEndIndex = 0;
-  let startOrientation;
-  for (let i = 0, ii = ends.length; i < ii; ++i) {
-    const end = ends[i];
-    const orientation2 = linearRingIsClockwise(flatCoordinates, offset, end, 2);
-    if (startOrientation === void 0) {
-      startOrientation = orientation2;
-    }
-    if (orientation2 === startOrientation) {
-      endss.push(ends.slice(prevEndIndex, i + 1));
-    } else {
-      if (endss.length === 0) {
-        continue;
-      }
-      endss[endss.length - 1].push(ends[prevEndIndex]);
-    }
-    prevEndIndex = i + 1;
-    offset = end;
-  }
-  return endss;
-}
-
-// node_modules/ol/geom/Polygon.js
-var Polygon = class _Polygon extends SimpleGeometry_default {
-  /**
-   * @param {!Array<Array<import("../coordinate.js").Coordinate>>|!Array<number>} coordinates
-   *     Array of linear rings that define the polygon. The first linear ring of the
-   *     array defines the outer-boundary or surface of the polygon. Each subsequent
-   *     linear ring defines a hole in the surface of the polygon. A linear ring is
-   *     an array of vertices' coordinates where the first coordinate and the last are
-   *     equivalent. (For internal use, flat coordinates in combination with
-   *     `layout` and `ends` are also accepted.)
-   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
-   * @param {Array<number>} [ends] Ends (for internal use with flat coordinates).
-   */
-  constructor(coordinates2, layout, ends) {
-    super();
-    this.ends_ = [];
-    this.flatInteriorPointRevision_ = -1;
-    this.flatInteriorPoint_ = null;
-    this.maxDelta_ = -1;
-    this.maxDeltaRevision_ = -1;
-    this.orientedRevision_ = -1;
-    this.orientedFlatCoordinates_ = null;
-    if (layout !== void 0 && ends) {
-      this.setFlatCoordinates(
-        layout,
-        /** @type {Array<number>} */
-        coordinates2
-      );
-      this.ends_ = ends;
-    } else {
-      this.setCoordinates(
-        /** @type {Array<Array<import("../coordinate.js").Coordinate>>} */
-        coordinates2,
-        layout
-      );
-    }
-  }
-  /**
-   * Append the passed linear ring to this polygon.
-   * @param {LinearRing} linearRing Linear ring.
-   * @api
-   */
-  appendLinearRing(linearRing2) {
-    if (!this.flatCoordinates) {
-      this.flatCoordinates = linearRing2.getFlatCoordinates().slice();
-    } else {
-      extend2(this.flatCoordinates, linearRing2.getFlatCoordinates());
-    }
-    this.ends_.push(this.flatCoordinates.length);
-    this.changed();
-  }
-  /**
-   * Make a complete copy of the geometry.
-   * @return {!Polygon} Clone.
-   * @api
-   * @override
-   */
-  clone() {
-    const polygon = new _Polygon(
-      this.flatCoordinates.slice(),
-      this.layout,
-      this.ends_.slice()
-    );
-    polygon.applyProperties(this);
-    return polygon;
-  }
-  /**
-   * @param {number} x X.
-   * @param {number} y Y.
-   * @param {import("../coordinate.js").Coordinate} closestPoint Closest point.
-   * @param {number} minSquaredDistance Minimum squared distance.
-   * @return {number} Minimum squared distance.
-   * @override
-   */
-  closestPointXY(x, y, closestPoint, minSquaredDistance) {
-    if (minSquaredDistance < closestSquaredDistanceXY(this.getExtent(), x, y)) {
-      return minSquaredDistance;
-    }
-    if (this.maxDeltaRevision_ != this.getRevision()) {
-      this.maxDelta_ = Math.sqrt(
-        arrayMaxSquaredDelta(
-          this.flatCoordinates,
-          0,
-          this.ends_,
-          this.stride,
-          0
-        )
-      );
-      this.maxDeltaRevision_ = this.getRevision();
-    }
-    return assignClosestArrayPoint(
-      this.flatCoordinates,
-      0,
-      this.ends_,
-      this.stride,
-      this.maxDelta_,
-      true,
-      x,
-      y,
-      closestPoint,
-      minSquaredDistance
-    );
-  }
-  /**
-   * @param {number} x X.
-   * @param {number} y Y.
-   * @return {boolean} Contains (x, y).
-   * @override
-   */
-  containsXY(x, y) {
-    return linearRingsContainsXY(
-      this.getOrientedFlatCoordinates(),
-      0,
-      this.ends_,
-      this.stride,
-      x,
-      y
-    );
-  }
-  /**
-   * Return the area of the polygon on projected plane.
-   * @return {number} Area (on projected plane).
-   * @api
-   */
-  getArea() {
-    return linearRings(
-      this.getOrientedFlatCoordinates(),
-      0,
-      this.ends_,
-      this.stride
-    );
-  }
-  /**
-   * Get the coordinate array for this geometry.  This array has the structure
-   * of a GeoJSON coordinate array for polygons.
-   *
-   * @param {boolean} [right] Orient coordinates according to the right-hand
-   *     rule (counter-clockwise for exterior and clockwise for interior rings).
-   *     If `false`, coordinates will be oriented according to the left-hand rule
-   *     (clockwise for exterior and counter-clockwise for interior rings).
-   *     By default, coordinate orientation will depend on how the geometry was
-   *     constructed.
-   * @return {Array<Array<import("../coordinate.js").Coordinate>>} Coordinates.
-   * @api
-   * @override
-   */
-  getCoordinates(right) {
-    let flatCoordinates;
-    if (right !== void 0) {
-      flatCoordinates = this.getOrientedFlatCoordinates().slice();
-      orientLinearRings(flatCoordinates, 0, this.ends_, this.stride, right);
-    } else {
-      flatCoordinates = this.flatCoordinates;
-    }
-    return inflateCoordinatesArray(flatCoordinates, 0, this.ends_, this.stride);
-  }
-  /**
-   * @return {Array<number>} Ends.
-   */
-  getEnds() {
-    return this.ends_;
-  }
-  /**
-   * @return {Array<number>} Interior point.
-   */
-  getFlatInteriorPoint() {
-    if (this.flatInteriorPointRevision_ != this.getRevision()) {
-      const flatCenter = getCenter(this.getExtent());
-      this.flatInteriorPoint_ = getInteriorPointOfArray(
-        this.getOrientedFlatCoordinates(),
-        0,
-        this.ends_,
-        this.stride,
-        flatCenter,
-        0
-      );
-      this.flatInteriorPointRevision_ = this.getRevision();
-    }
-    return (
-      /** @type {import("../coordinate.js").Coordinate} */
-      this.flatInteriorPoint_
-    );
-  }
-  /**
-   * Return an interior point of the polygon.
-   * @return {Point} Interior point as XYM coordinate, where M is the
-   * length of the horizontal intersection that the point belongs to.
-   * @api
-   */
-  getInteriorPoint() {
-    return new Point_default(this.getFlatInteriorPoint(), "XYM");
-  }
-  /**
-   * Return the number of rings of the polygon,  this includes the exterior
-   * ring and any interior rings.
-   *
-   * @return {number} Number of rings.
-   * @api
-   */
-  getLinearRingCount() {
-    return this.ends_.length;
-  }
-  /**
-   * Return the Nth linear ring of the polygon geometry. Return `null` if the
-   * given index is out of range.
-   * The exterior linear ring is available at index `0` and the interior rings
-   * at index `1` and beyond.
-   *
-   * @param {number} index Index.
-   * @return {LinearRing|null} Linear ring.
-   * @api
-   */
-  getLinearRing(index) {
-    if (index < 0 || this.ends_.length <= index) {
-      return null;
-    }
-    return new LinearRing_default(
-      this.flatCoordinates.slice(
-        index === 0 ? 0 : this.ends_[index - 1],
-        this.ends_[index]
-      ),
-      this.layout
-    );
-  }
-  /**
-   * Return the linear rings of the polygon.
-   * @return {Array<LinearRing>} Linear rings.
-   * @api
-   */
-  getLinearRings() {
-    const layout = this.layout;
-    const flatCoordinates = this.flatCoordinates;
-    const ends = this.ends_;
-    const linearRings2 = [];
-    let offset = 0;
-    for (let i = 0, ii = ends.length; i < ii; ++i) {
-      const end = ends[i];
-      const linearRing2 = new LinearRing_default(
-        flatCoordinates.slice(offset, end),
-        layout
-      );
-      linearRings2.push(linearRing2);
-      offset = end;
-    }
-    return linearRings2;
-  }
-  /**
-   * @return {Array<number>} Oriented flat coordinates.
-   */
-  getOrientedFlatCoordinates() {
-    if (this.orientedRevision_ != this.getRevision()) {
-      const flatCoordinates = this.flatCoordinates;
-      if (linearRingsAreOriented(flatCoordinates, 0, this.ends_, this.stride)) {
-        this.orientedFlatCoordinates_ = flatCoordinates;
-      } else {
-        this.orientedFlatCoordinates_ = flatCoordinates.slice();
-        this.orientedFlatCoordinates_.length = orientLinearRings(
-          this.orientedFlatCoordinates_,
-          0,
-          this.ends_,
-          this.stride
-        );
-      }
-      this.orientedRevision_ = this.getRevision();
-    }
-    return (
-      /** @type {Array<number>} */
-      this.orientedFlatCoordinates_
-    );
-  }
-  /**
-   * @param {number} squaredTolerance Squared tolerance.
-   * @return {Polygon} Simplified Polygon.
-   * @protected
-   * @override
-   */
-  getSimplifiedGeometryInternal(squaredTolerance) {
-    const simplifiedFlatCoordinates = [];
-    const simplifiedEnds = [];
-    simplifiedFlatCoordinates.length = quantizeArray(
-      this.flatCoordinates,
-      0,
-      this.ends_,
-      this.stride,
-      Math.sqrt(squaredTolerance),
-      simplifiedFlatCoordinates,
-      0,
-      simplifiedEnds
-    );
-    return new _Polygon(simplifiedFlatCoordinates, "XY", simplifiedEnds);
-  }
-  /**
-   * Get the type of this geometry.
-   * @return {import("./Geometry.js").Type} Geometry type.
-   * @api
-   * @override
-   */
-  getType() {
-    return "Polygon";
-  }
-  /**
-   * Test if the geometry and the passed extent intersect.
-   * @param {import("../extent.js").Extent} extent Extent.
-   * @return {boolean} `true` if the geometry and the extent intersect.
-   * @api
-   * @override
-   */
-  intersectsExtent(extent) {
-    return intersectsLinearRingArray(
-      this.getOrientedFlatCoordinates(),
-      0,
-      this.ends_,
-      this.stride,
-      extent
-    );
-  }
-  /**
-   * Set the coordinates of the polygon.
-   * @param {!Array<Array<import("../coordinate.js").Coordinate>>} coordinates Coordinates.
-   * @param {import("./Geometry.js").GeometryLayout} [layout] Layout.
-   * @api
-   * @override
-   */
-  setCoordinates(coordinates2, layout) {
-    this.setLayout(layout, coordinates2, 2);
-    if (!this.flatCoordinates) {
-      this.flatCoordinates = [];
-    }
-    const ends = deflateCoordinatesArray(
-      this.flatCoordinates,
-      0,
-      coordinates2,
-      this.stride,
-      this.ends_
-    );
-    this.flatCoordinates.length = ends.length === 0 ? 0 : ends[ends.length - 1];
-    this.changed();
-  }
-};
-var Polygon_default = Polygon;
-function fromExtent(extent) {
-  if (isEmpty(extent)) {
-    throw new Error("Cannot create polygon from empty extent");
-  }
-  const minX = extent[0];
-  const minY = extent[1];
-  const maxX = extent[2];
-  const maxY = extent[3];
-  const flatCoordinates = [
-    minX,
-    minY,
-    minX,
-    maxY,
-    maxX,
-    maxY,
-    maxX,
-    minY,
-    minX,
-    minY
-  ];
-  return new Polygon(flatCoordinates, "XY", [flatCoordinates.length]);
-}
-function fromCircle(circle, sides, angle) {
-  sides = sides ? sides : 32;
-  const stride = circle.getStride();
-  const layout = circle.getLayout();
-  const center = circle.getCenter();
-  const arrayLength = stride * (sides + 1);
-  const flatCoordinates = new Array(arrayLength);
-  for (let i = 0; i < arrayLength; i += stride) {
-    flatCoordinates[i] = 0;
-    flatCoordinates[i + 1] = 0;
-    for (let j = 2; j < stride; j++) {
-      flatCoordinates[i + j] = center[j];
-    }
-  }
-  const ends = [flatCoordinates.length];
-  const polygon = new Polygon(flatCoordinates, layout, ends);
-  makeRegular(polygon, center, circle.getRadius(), angle);
-  return polygon;
-}
-function makeRegular(polygon, center, radius, angle) {
-  const flatCoordinates = polygon.getFlatCoordinates();
-  const stride = polygon.getStride();
-  const sides = flatCoordinates.length / stride - 1;
-  const startAngle = angle ? angle : 0;
-  for (let i = 0; i <= sides; ++i) {
-    const offset = i * stride;
-    const angle2 = startAngle + modulo(i, sides) * 2 * Math.PI / sides;
-    flatCoordinates[offset] = center[0] + radius * Math.cos(angle2);
-    flatCoordinates[offset + 1] = center[1] + radius * Math.sin(angle2);
-  }
-  polygon.changed();
 }
 
 // node_modules/ol/resolutionconstraint.js
@@ -12090,111 +12975,6 @@ var Kinetic = class {
 };
 var Kinetic_default = Kinetic;
 
-// node_modules/ol/interaction/Property.js
-var Property_default = {
-  ACTIVE: "active"
-};
-
-// node_modules/ol/interaction/Interaction.js
-var Interaction = class extends Object_default {
-  /**
-   * @param {InteractionOptions} [options] Options.
-   */
-  constructor(options) {
-    super();
-    this.on;
-    this.once;
-    this.un;
-    if (options && options.handleEvent) {
-      this.handleEvent = options.handleEvent;
-    }
-    this.map_ = null;
-    this.setActive(true);
-  }
-  /**
-   * Return whether the interaction is currently active.
-   * @return {boolean} `true` if the interaction is active, `false` otherwise.
-   * @observable
-   * @api
-   */
-  getActive() {
-    return (
-      /** @type {boolean} */
-      this.get(Property_default.ACTIVE)
-    );
-  }
-  /**
-   * Get the map associated with this interaction.
-   * @return {import("../Map.js").default|null} Map.
-   * @api
-   */
-  getMap() {
-    return this.map_;
-  }
-  /**
-   * Handles the {@link module:ol/MapBrowserEvent~MapBrowserEvent map browser event}.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Map browser event.
-   * @return {boolean} `false` to stop event propagation.
-   * @api
-   */
-  handleEvent(mapBrowserEvent) {
-    return true;
-  }
-  /**
-   * Activate or deactivate the interaction.
-   * @param {boolean} active Active.
-   * @observable
-   * @api
-   */
-  setActive(active) {
-    this.set(Property_default.ACTIVE, active);
-  }
-  /**
-   * Remove the interaction from its current map and attach it to the new map.
-   * Subclasses may set up event handlers to get notified about changes to
-   * the map here.
-   * @param {import("../Map.js").default|null} map Map.
-   */
-  setMap(map) {
-    this.map_ = map;
-  }
-};
-function pan(view, delta, duration) {
-  const currentCenter = view.getCenterInternal();
-  if (currentCenter) {
-    const center = [currentCenter[0] + delta[0], currentCenter[1] + delta[1]];
-    view.animateInternal({
-      duration: duration !== void 0 ? duration : 250,
-      easing: linear,
-      center: view.getConstrainedCenter(center)
-    });
-  }
-}
-function zoomByDelta(view, delta, anchor2, duration) {
-  const currentZoom = view.getZoom();
-  if (currentZoom === void 0) {
-    return;
-  }
-  const newZoom = view.getConstrainedZoom(currentZoom + delta);
-  if (newZoom === void 0) {
-    return;
-  }
-  const newResolution = view.getResolutionForZoom(newZoom);
-  if (newResolution === void 0) {
-    return;
-  }
-  if (view.getAnimating()) {
-    view.cancelAnimations();
-  }
-  view.animate({
-    resolution: newResolution,
-    anchor: anchor2,
-    duration: duration !== void 0 ? duration : 250,
-    easing: easeOut
-  });
-}
-var Interaction_default = Interaction;
-
 // node_modules/ol/interaction/DoubleClickZoom.js
 var DoubleClickZoom = class extends Interaction_default {
   /**
@@ -12232,225 +13012,6 @@ var DoubleClickZoom = class extends Interaction_default {
   }
 };
 var DoubleClickZoom_default = DoubleClickZoom;
-
-// node_modules/ol/events/condition.js
-function all(var_args) {
-  const conditions = arguments;
-  return function(event) {
-    let pass = true;
-    for (let i = 0, ii = conditions.length; i < ii; ++i) {
-      pass = pass && conditions[i](event);
-      if (!pass) {
-        break;
-      }
-    }
-    return pass;
-  };
-}
-var altKeyOnly = function(mapBrowserEvent) {
-  const originalEvent = mapBrowserEvent.originalEvent;
-  return originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && !originalEvent.shiftKey;
-};
-var altShiftKeysOnly = function(mapBrowserEvent) {
-  const originalEvent = mapBrowserEvent.originalEvent;
-  return originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && originalEvent.shiftKey;
-};
-var focus = function(event) {
-  const targetElement = event.map.getTargetElement();
-  if (!targetElement) {
-    return false;
-  }
-  const rootNode = targetElement.getRootNode();
-  const activeElement = event.map.getOwnerDocument().activeElement;
-  return rootNode instanceof ShadowRoot ? rootNode.host.contains(activeElement) : targetElement.contains(activeElement);
-};
-var focusWithTabindex = function(event) {
-  const targetElement = event.map.getTargetElement();
-  if (!targetElement) {
-    return true;
-  }
-  const rootNode = targetElement.getRootNode();
-  const tabIndexCandidate = rootNode instanceof ShadowRoot ? rootNode.host : targetElement;
-  return tabIndexCandidate.hasAttribute("tabindex") ? focus(event) : true;
-};
-var always = TRUE;
-var mouseActionButton = function(mapBrowserEvent) {
-  const originalEvent = mapBrowserEvent.originalEvent;
-  return "pointerId" in originalEvent && originalEvent.button == 0 && !(WEBKIT && MAC && originalEvent.ctrlKey);
-};
-var never = FALSE;
-var singleClick = function(mapBrowserEvent) {
-  return mapBrowserEvent.type == MapBrowserEventType_default.SINGLECLICK;
-};
-var noModifierKeys = function(mapBrowserEvent) {
-  const originalEvent = (
-    /** @type {KeyboardEvent|MouseEvent|TouchEvent} */
-    mapBrowserEvent.originalEvent
-  );
-  return !originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && !originalEvent.shiftKey;
-};
-var platformModifierKey = function(mapBrowserEvent) {
-  const originalEvent = mapBrowserEvent.originalEvent;
-  return MAC ? originalEvent.metaKey : originalEvent.ctrlKey;
-};
-var shiftKeyOnly = function(mapBrowserEvent) {
-  const originalEvent = mapBrowserEvent.originalEvent;
-  return !originalEvent.altKey && !(originalEvent.metaKey || originalEvent.ctrlKey) && originalEvent.shiftKey;
-};
-var targetNotEditable = function(mapBrowserEvent) {
-  const originalEvent = mapBrowserEvent.originalEvent;
-  const tagName = (
-    /** @type {Element} */
-    originalEvent.target.tagName
-  );
-  return tagName !== "INPUT" && tagName !== "SELECT" && tagName !== "TEXTAREA" && // `isContentEditable` is only available on `HTMLElement`, but it may also be a
-  // different type like `SVGElement`.
-  // @ts-ignore
-  !originalEvent.target.isContentEditable;
-};
-var mouseOnly = function(mapBrowserEvent) {
-  const pointerEvent = mapBrowserEvent.originalEvent;
-  return "pointerId" in pointerEvent && pointerEvent.pointerType == "mouse";
-};
-var primaryAction = function(mapBrowserEvent) {
-  const pointerEvent = mapBrowserEvent.originalEvent;
-  return "pointerId" in pointerEvent && pointerEvent.isPrimary && pointerEvent.button === 0;
-};
-
-// node_modules/ol/interaction/Pointer.js
-var PointerInteraction = class extends Interaction_default {
-  /**
-   * @param {Options} [options] Options.
-   */
-  constructor(options) {
-    options = options ? options : {};
-    super(
-      /** @type {import("./Interaction.js").InteractionOptions} */
-      options
-    );
-    if (options.handleDownEvent) {
-      this.handleDownEvent = options.handleDownEvent;
-    }
-    if (options.handleDragEvent) {
-      this.handleDragEvent = options.handleDragEvent;
-    }
-    if (options.handleMoveEvent) {
-      this.handleMoveEvent = options.handleMoveEvent;
-    }
-    if (options.handleUpEvent) {
-      this.handleUpEvent = options.handleUpEvent;
-    }
-    if (options.stopDown) {
-      this.stopDown = options.stopDown;
-    }
-    this.handlingDownUpSequence = false;
-    this.targetPointers = [];
-  }
-  /**
-   * Returns the current number of pointers involved in the interaction,
-   * e.g. `2` when two fingers are used.
-   * @return {number} The number of pointers.
-   * @api
-   */
-  getPointerCount() {
-    return this.targetPointers.length;
-  }
-  /**
-   * Handle pointer down events.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
-   * @return {boolean} If the event was consumed.
-   * @protected
-   */
-  handleDownEvent(mapBrowserEvent) {
-    return false;
-  }
-  /**
-   * Handle pointer drag events.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
-   * @protected
-   */
-  handleDragEvent(mapBrowserEvent) {
-  }
-  /**
-   * Handles the {@link module:ol/MapBrowserEvent~MapBrowserEvent map browser event} and may call into
-   * other functions, if event sequences like e.g. 'drag' or 'down-up' etc. are
-   * detected.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Map browser event.
-   * @return {boolean} `false` to stop event propagation.
-   * @api
-   * @override
-   */
-  handleEvent(mapBrowserEvent) {
-    if (!mapBrowserEvent.originalEvent) {
-      return true;
-    }
-    let stopEvent = false;
-    this.updateTrackedPointers_(mapBrowserEvent);
-    if (this.handlingDownUpSequence) {
-      if (mapBrowserEvent.type == MapBrowserEventType_default.POINTERDRAG) {
-        this.handleDragEvent(mapBrowserEvent);
-        mapBrowserEvent.originalEvent.preventDefault();
-      } else if (mapBrowserEvent.type == MapBrowserEventType_default.POINTERUP) {
-        const handledUp = this.handleUpEvent(mapBrowserEvent);
-        this.handlingDownUpSequence = handledUp && this.targetPointers.length > 0;
-      }
-    } else {
-      if (mapBrowserEvent.type == MapBrowserEventType_default.POINTERDOWN) {
-        const handled = this.handleDownEvent(mapBrowserEvent);
-        this.handlingDownUpSequence = handled;
-        stopEvent = this.stopDown(handled);
-      } else if (mapBrowserEvent.type == MapBrowserEventType_default.POINTERMOVE) {
-        this.handleMoveEvent(mapBrowserEvent);
-      }
-    }
-    return !stopEvent;
-  }
-  /**
-   * Handle pointer move events.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
-   * @protected
-   */
-  handleMoveEvent(mapBrowserEvent) {
-  }
-  /**
-   * Handle pointer up events.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
-   * @return {boolean} If the event was consumed.
-   * @protected
-   */
-  handleUpEvent(mapBrowserEvent) {
-    return false;
-  }
-  /**
-   * This function is used to determine if "down" events should be propagated
-   * to other interactions or should be stopped.
-   * @param {boolean} handled Was the event handled by the interaction?
-   * @return {boolean} Should the `down` event be stopped?
-   */
-  stopDown(handled) {
-    return handled;
-  }
-  /**
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
-   * @private
-   */
-  updateTrackedPointers_(mapBrowserEvent) {
-    if (mapBrowserEvent.activePointers) {
-      this.targetPointers = mapBrowserEvent.activePointers;
-    }
-  }
-};
-function centroid(pointerEvents) {
-  const length = pointerEvents.length;
-  let clientX = 0;
-  let clientY = 0;
-  for (let i = 0; i < length; i++) {
-    clientX += pointerEvents[i].clientX;
-    clientY += pointerEvents[i].clientY;
-  }
-  return { clientX: clientX / length, clientY: clientY / length };
-}
-var Pointer_default = PointerInteraction;
 
 // node_modules/ol/interaction/DragPan.js
 var DragPan = class extends Pointer_default {
@@ -12653,321 +13214,6 @@ var DragRotate = class extends Pointer_default {
   }
 };
 var DragRotate_default = DragRotate;
-
-// node_modules/ol/render/Box.js
-var RenderBox = class extends Disposable_default {
-  /**
-   * @param {string} className CSS class name.
-   */
-  constructor(className) {
-    super();
-    this.geometry_ = null;
-    this.element_ = document.createElement("div");
-    this.element_.style.position = "absolute";
-    this.element_.style.pointerEvents = "auto";
-    this.element_.className = "ol-box " + className;
-    this.map_ = null;
-    this.startPixel_ = null;
-    this.endPixel_ = null;
-  }
-  /**
-   * Clean up.
-   * @override
-   */
-  disposeInternal() {
-    this.setMap(null);
-  }
-  /**
-   * @private
-   */
-  render_() {
-    const startPixel = this.startPixel_;
-    const endPixel = this.endPixel_;
-    if (!startPixel || !endPixel) {
-      return;
-    }
-    const px = "px";
-    const style = this.element_.style;
-    style.left = Math.min(startPixel[0], endPixel[0]) + px;
-    style.top = Math.min(startPixel[1], endPixel[1]) + px;
-    style.width = Math.abs(endPixel[0] - startPixel[0]) + px;
-    style.height = Math.abs(endPixel[1] - startPixel[1]) + px;
-  }
-  /**
-   * @param {import("../Map.js").default|null} map Map.
-   */
-  setMap(map) {
-    if (this.map_) {
-      const container = this.map_.getOverlayContainer();
-      if (container) {
-        container.removeChild(this.element_);
-      }
-      const style = this.element_.style;
-      style.left = "inherit";
-      style.top = "inherit";
-      style.width = "inherit";
-      style.height = "inherit";
-    }
-    this.map_ = map;
-    if (this.map_) {
-      const container = this.map_.getOverlayContainer();
-      if (container) {
-        container.appendChild(this.element_);
-      }
-    }
-  }
-  /**
-   * @param {import("../pixel.js").Pixel} startPixel Start pixel.
-   * @param {import("../pixel.js").Pixel} endPixel End pixel.
-   */
-  setPixels(startPixel, endPixel) {
-    this.startPixel_ = startPixel;
-    this.endPixel_ = endPixel;
-    this.createOrUpdateGeometry();
-    this.render_();
-  }
-  /**
-   * Creates or updates the cached geometry.
-   */
-  createOrUpdateGeometry() {
-    if (!this.map_) {
-      return;
-    }
-    const startPixel = this.startPixel_;
-    const endPixel = this.endPixel_;
-    if (!startPixel || !endPixel) {
-      return;
-    }
-    const pixels = [
-      startPixel,
-      [startPixel[0], endPixel[1]],
-      endPixel,
-      [endPixel[0], startPixel[1]]
-    ];
-    const map = this.map_;
-    const coordinates2 = pixels.map(
-      (pixel) => map.getCoordinateFromPixelInternal(pixel)
-    );
-    const first = coordinates2[0];
-    if (!first) {
-      return;
-    }
-    coordinates2[4] = first.slice();
-    const ring = (
-      /** @type {Array<import("../coordinate.js").Coordinate>} */
-      coordinates2
-    );
-    if (!this.geometry_) {
-      this.geometry_ = new Polygon_default([ring]);
-    } else {
-      this.geometry_.setCoordinates([ring]);
-    }
-  }
-  /**
-   * @return {import("../geom/Polygon.js").default} Geometry.
-   */
-  getGeometry() {
-    return (
-      /** @type {import("../geom/Polygon.js").default} */
-      this.geometry_
-    );
-  }
-};
-var Box_default = RenderBox;
-
-// node_modules/ol/interaction/DragBox.js
-var DragBoxEventType = {
-  /**
-   * Triggered upon drag box start.
-   * @event DragBoxEvent#boxstart
-   * @api
-   */
-  BOXSTART: "boxstart",
-  /**
-   * Triggered on drag when box is active.
-   * @event DragBoxEvent#boxdrag
-   * @api
-   */
-  BOXDRAG: "boxdrag",
-  /**
-   * Triggered upon drag box end.
-   * @event DragBoxEvent#boxend
-   * @api
-   */
-  BOXEND: "boxend",
-  /**
-   * Triggered upon drag box canceled.
-   * @event DragBoxEvent#boxcancel
-   * @api
-   */
-  BOXCANCEL: "boxcancel"
-};
-var DragBoxEvent = class extends Event_default {
-  /**
-   * @param {string} type The event type.
-   * @param {import("../coordinate.js").Coordinate} coordinate The event coordinate.
-   * @param {import("../MapBrowserEvent.js").default|null} mapBrowserEvent Originating event.
-   */
-  constructor(type, coordinate, mapBrowserEvent) {
-    super(type);
-    this.coordinate = coordinate;
-    this.mapBrowserEvent = mapBrowserEvent;
-  }
-};
-var DragBox = class extends Pointer_default {
-  /**
-   * @param {Options} [options] Options.
-   */
-  constructor(options) {
-    super();
-    this.on;
-    this.once;
-    this.un;
-    options = options ?? {};
-    this.box_ = new Box_default(options.className || "ol-dragbox");
-    this.minArea_ = options.minArea ?? 64;
-    if (options.onBoxEnd) {
-      this.onBoxEnd = options.onBoxEnd;
-    }
-    this.startPixel_ = null;
-    this.condition_ = options.condition ?? mouseActionButton;
-    this.boxEndCondition_ = options.boxEndCondition ?? this.defaultBoxEndCondition;
-  }
-  /**
-   * The default condition for determining whether the boxend event
-   * should fire.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent The originating MapBrowserEvent
-   *     leading to the box end.
-   * @param {import("../pixel.js").Pixel} startPixel The starting pixel of the box.
-   * @param {import("../pixel.js").Pixel} endPixel The end pixel of the box.
-   * @return {boolean} Whether or not the boxend condition should be fired.
-   */
-  defaultBoxEndCondition(mapBrowserEvent, startPixel, endPixel) {
-    const width = endPixel[0] - startPixel[0];
-    const height = endPixel[1] - startPixel[1];
-    return width * width + height * height >= this.minArea_;
-  }
-  /**
-   * Returns geometry of last drawn box.
-   * @return {import("../geom/Polygon.js").default} Geometry.
-   * @api
-   */
-  getGeometry() {
-    return this.box_.getGeometry();
-  }
-  /**
-   * Handle pointer drag events.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
-   * @override
-   */
-  handleDragEvent(mapBrowserEvent) {
-    if (!this.startPixel_) {
-      return;
-    }
-    this.box_.setPixels(this.startPixel_, mapBrowserEvent.pixel);
-    this.dispatchEvent(
-      new DragBoxEvent(
-        DragBoxEventType.BOXDRAG,
-        mapBrowserEvent.coordinate,
-        mapBrowserEvent
-      )
-    );
-  }
-  /**
-   * Handle pointer up events.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
-   * @return {boolean} If the event was consumed.
-   * @override
-   */
-  handleUpEvent(mapBrowserEvent) {
-    if (!this.startPixel_) {
-      return false;
-    }
-    const completeBox = this.boxEndCondition_(
-      mapBrowserEvent,
-      this.startPixel_,
-      mapBrowserEvent.pixel
-    );
-    if (completeBox) {
-      this.onBoxEnd(mapBrowserEvent);
-    }
-    this.dispatchEvent(
-      new DragBoxEvent(
-        completeBox ? DragBoxEventType.BOXEND : DragBoxEventType.BOXCANCEL,
-        mapBrowserEvent.coordinate,
-        mapBrowserEvent
-      )
-    );
-    this.box_.setMap(null);
-    this.startPixel_ = null;
-    return false;
-  }
-  /**
-   * Handle pointer down events.
-   * @param {import("../MapBrowserEvent.js").default} mapBrowserEvent Event.
-   * @return {boolean} If the event was consumed.
-   * @override
-   */
-  handleDownEvent(mapBrowserEvent) {
-    if (this.condition_(mapBrowserEvent)) {
-      this.startPixel_ = mapBrowserEvent.pixel;
-      this.box_.setMap(mapBrowserEvent.map);
-      this.box_.setPixels(this.startPixel_, this.startPixel_);
-      this.dispatchEvent(
-        new DragBoxEvent(
-          DragBoxEventType.BOXSTART,
-          mapBrowserEvent.coordinate,
-          mapBrowserEvent
-        )
-      );
-      return true;
-    }
-    return false;
-  }
-  /**
-   * Function to execute just before `onboxend` is fired
-   * @param {import("../MapBrowserEvent.js").default} event Event.
-   */
-  onBoxEnd(event) {
-  }
-  /**
-   * Activate or deactivate the interaction.
-   * @param {boolean} active Active.
-   * @observable
-   * @api
-   * @override
-   */
-  setActive(active) {
-    if (!active) {
-      this.box_.setMap(null);
-      if (this.startPixel_) {
-        this.dispatchEvent(
-          new DragBoxEvent(DragBoxEventType.BOXCANCEL, this.startPixel_, null)
-        );
-        this.startPixel_ = null;
-      }
-    }
-    super.setActive(active);
-  }
-  /**
-   * @param {import("../Map.js").default|null} map Map.
-   * @override
-   */
-  setMap(map) {
-    const oldMap = this.getMap();
-    if (oldMap) {
-      this.box_.setMap(null);
-      if (this.startPixel_) {
-        this.dispatchEvent(
-          new DragBoxEvent(DragBoxEventType.BOXCANCEL, this.startPixel_, null)
-        );
-        this.startPixel_ = null;
-      }
-    }
-    super.setMap(map);
-  }
-};
-var DragBox_default = DragBox;
 
 // node_modules/ol/interaction/DragZoom.js
 var DragZoom = class extends DragBox_default {
@@ -15119,7 +15365,7 @@ function parse(encoded, expectedType, context) {
     }
     case "string": {
       if (isType(expectedType, ColorType)) {
-        return new LiteralExpression(ColorType, fromString(encoded));
+        return new LiteralExpression(ColorType, fromString2(encoded));
       }
       if (isType(expectedType, BooleanType)) {
         return new LiteralExpression(BooleanType, !!encoded);
@@ -15839,7 +16085,7 @@ function buildExpression(encoded, type, context) {
 function compileExpression(expression, context) {
   if (expression instanceof LiteralExpression) {
     if (expression.type === ColorType && typeof expression.value === "string") {
-      const colorValue = fromString(expression.value);
+      const colorValue = fromString2(expression.value);
       return function() {
         return colorValue;
       };
@@ -16340,7 +16586,7 @@ function compileConvertExpression(expression, context) {
       return (context2) => {
         const value = args[0](context2);
         if (expression.args[0].type === ColorType) {
-          return toString(value);
+          return toString2(value);
         }
         return value.toString();
       };
@@ -17918,7 +18164,7 @@ var CompositeMapRenderer = class extends Map_default {
         if (transform2) {
           mapContext.transform(
             .../** @type {[number, number, number, number, number, number]} */
-            fromString2(transform2)
+            fromString(transform2)
           );
         } else {
           const w = parseFloat(canvas.style.width) / canvas.width;
@@ -21970,7 +22216,7 @@ var CanvasLayerRenderer = class extends Layer_default2 {
       -height / 2
     );
     makeInverse(this.inversePixelTransform, this.pixelTransform);
-    const canvasTransform = toString2(this.pixelTransform);
+    const canvasTransform = toString(this.pixelTransform);
     const backgroundColor = this.getBackground(frameState);
     this.useContainer(target, canvasTransform, backgroundColor, width, height);
     if (!this.containerReused) {
@@ -37911,252 +38157,6 @@ function pendingStyle() {
   });
 }
 
-// js/gestures.js
-var BOX_MIN_PIXELS = 4;
-function isTextEntry(target) {
-  if (!target || !target.tagName) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
-}
-function boxSelectArmed(config, gestures, wants) {
-  if (!config || config.interactive === false) return false;
-  if (gestures.includes("dragPan")) return false;
-  return Boolean(wants("boxSelect"));
-}
-function boxBigEnough(startPixel, endPixel) {
-  return Math.max(
-    Math.abs(endPixel[0] - startPixel[0]),
-    Math.abs(endPixel[1] - startPixel[1])
-  ) >= BOX_MIN_PIXELS;
-}
-function boxModifiers(start, end) {
-  const held = (key) => Boolean(start && start[key] || end && end[key]);
-  return {
-    shift: held("shiftKey"),
-    ctrl: held("ctrlKey"),
-    alt: held("altKey"),
-    meta: held("metaKey")
-  };
-}
-function panKeyArmed(config) {
-  return Boolean(config) && config.interactive !== false && config.panKey === "space";
-}
-function intersectsPolygon(geometry, ring) {
-  if (!geometry || !ring || ring.length < 4) return false;
-  const type = geometry.getType();
-  if (type === "GeometryCollection") {
-    return geometry.getGeometries().some((member) => intersectsPolygon(member, ring));
-  }
-  if (!extentsOverlap(geometry.getExtent(), ringExtent(ring))) return false;
-  const paths = pathsOf(geometry);
-  for (const path of paths) {
-    for (const coordinate of path) {
-      if (insideRing(coordinate, ring)) return true;
-    }
-  }
-  if (type === "Polygon" || type === "MultiPolygon") {
-    for (const corner of ring) {
-      if (geometry.intersectsCoordinate(corner)) return true;
-    }
-  }
-  for (const path of paths) {
-    for (let i = 1; i < path.length; i++) {
-      for (let j = 1; j < ring.length; j++) {
-        if (segmentsCross(path[i - 1], path[i], ring[j - 1], ring[j])) return true;
-      }
-    }
-  }
-  return false;
-}
-function pathsOf(geometry) {
-  const coordinates2 = geometry.getCoordinates();
-  switch (geometry.getType()) {
-    case "Point":
-      return [[coordinates2]];
-    case "MultiPoint":
-      return coordinates2.map((coordinate) => [coordinate]);
-    case "LineString":
-      return [coordinates2];
-    case "MultiLineString":
-    case "Polygon":
-      return coordinates2;
-    case "MultiPolygon":
-      return coordinates2.flat(1);
-    default:
-      return [];
-  }
-}
-function ringExtent(ring) {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const [x, y] of ring) {
-    if (x < minX) minX = x;
-    if (y < minY) minY = y;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
-  }
-  return [minX, minY, maxX, maxY];
-}
-function extentsOverlap(a, b) {
-  return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
-}
-function insideRing([x, y], ring) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-function orientation(a, b, c) {
-  const value = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  return value > 0 ? 1 : value < 0 ? -1 : 0;
-}
-function onSegment(a, b, c) {
-  return Math.min(a[0], b[0]) <= c[0] && c[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= c[1] && c[1] <= Math.max(a[1], b[1]);
-}
-function segmentsCross(p12, p22, q1, q2) {
-  const o1 = orientation(p12, p22, q1);
-  const o2 = orientation(p12, p22, q2);
-  const o3 = orientation(q1, q2, p12);
-  const o4 = orientation(q1, q2, p22);
-  if (o1 !== o2 && o3 !== o4) return true;
-  return o1 === 0 && onSegment(p12, p22, q1) || o2 === 0 && onSegment(p12, p22, q2) || o3 === 0 && onSegment(q1, q2, p12) || o4 === 0 && onSegment(q1, q2, p22);
-}
-function panKeyClaims(event, { canvas, hovered, body }) {
-  if (!event || event.code !== "Space" && event.key !== " ") return false;
-  if (event.ctrlKey || event.altKey || event.metaKey) return false;
-  const target = event.target;
-  if (isTextEntry(target)) return false;
-  if (target === canvas) return true;
-  return Boolean(hovered) && target === body;
-}
-var PanKey = class {
-  constructor(onChange) {
-    this.held = false;
-    this.onChange = onChange || (() => {
-    });
-  }
-  /**
-   * Returns true when the map took the key. The browser default — scrolling the
-   * page — is prevented for repeats too, or holding Space scrolls in bursts.
-   */
-  keydown(event, context) {
-    if (!context.armed || !panKeyClaims(event, context)) return false;
-    event.preventDefault();
-    this.set(true);
-    return true;
-  }
-  keyup(event) {
-    if (!this.held) return false;
-    if (event.code !== "Space" && event.key !== " ") return false;
-    this.set(false);
-    return true;
-  }
-  /** The window lost focus, the page was hidden, or the map is going away. */
-  reset() {
-    this.set(false);
-  }
-  set(held) {
-    if (this.held === held) return;
-    this.held = held;
-    this.onChange(held);
-  }
-};
-var SelectionBox = class extends DragBox_default {
-  handleDragEvent(mapBrowserEvent) {
-    if (this.targetPointers.length > 1) {
-      this.setActive(false);
-      this.setActive(true);
-      return;
-    }
-    super.handleDragEvent(mapBrowserEvent);
-  }
-};
-var ShapeTranslate = class extends Pointer_default {
-  constructor({ hit, group, enabled, onStart, onFinish, onMove, onEnd }) {
-    super();
-    this.hit = hit;
-    this.group = group;
-    this.enabled = enabled || (() => true);
-    this.onStart = onStart || (() => {
-    });
-    this.onFinish = onFinish || (() => {
-    });
-    this.onMove = onMove || (() => {
-    });
-    this.onEnd = onEnd || (() => {
-    });
-    this.features = null;
-  }
-  handleDownEvent(event) {
-    if (!this.enabled() || this.targetPointers.length > 1 || !primaryAction(event)) return false;
-    if (this.features) return false;
-    const feature = this.hit(event.pixel);
-    if (!feature) return false;
-    this.features = this.group(feature);
-    if (this.features.length === 0) {
-      this.features = null;
-      return false;
-    }
-    this.from = event.coordinate;
-    this.last = event.coordinate;
-    this.startPixel = event.pixel;
-    this.moved = false;
-    this.onStart();
-    return true;
-  }
-  handleEvent(event) {
-    if (this.features && event.type === "pointerdown") this.abandon();
-    return super.handleEvent(event);
-  }
-  handleDragEvent(event) {
-    if (!this.features) return;
-    if (!this.moved && !boxBigEnough(this.startPixel, event.pixel)) return;
-    const dx = event.coordinate[0] - this.last[0];
-    const dy = event.coordinate[1] - this.last[1];
-    if (dx === 0 && dy === 0) return;
-    this.shift(this.features, dx, dy);
-    this.last = event.coordinate;
-    if (!this.moved) this.onMove(this.features);
-    this.moved = true;
-  }
-  shift(features, dx, dy) {
-    features.forEach((feature) => {
-      const geometry = feature.getGeometry();
-      if (geometry) geometry.translate(dx, dy);
-    });
-  }
-  handleUpEvent(event) {
-    if (!this.features) return false;
-    const features = this.features;
-    const moved = this.moved;
-    const from = this.from;
-    const to = this.last;
-    this.features = null;
-    this.onFinish();
-    if (moved) this.onEnd({ features, from, to, event });
-    return false;
-  }
-  setMap(map) {
-    this.abandon();
-    super.setMap(map);
-  }
-  /** Put the shapes back where the press found them, and report nothing. */
-  abandon() {
-    if (!this.features) return;
-    if (this.moved) {
-      this.shift(this.features, this.from[0] - this.last[0], this.from[1] - this.last[1]);
-    }
-    this.features = null;
-    this.onFinish();
-  }
-};
-
 // node_modules/ol/vec/mat4.js
 function create2() {
   return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -46937,7 +46937,7 @@ var TileSource = class extends Source_default {
     if (tilePixelRatio == 1) {
       return tileSize;
     }
-    return scale2(tileSize, tilePixelRatio, this.tmpSize);
+    return scale4(tileSize, tilePixelRatio, this.tmpSize);
   }
   /**
    * Returns a tile coordinate wrapped around the x-axis. When the tile coordinate
@@ -57899,7 +57899,7 @@ var CanvasVectorTileLayerRenderer = class extends TileLayer_default {
     const tileExtent = tileGrid.getTileCoordExtent(tile.wrappedTileCoord);
     const worldOffset = tileGrid.getTileCoordExtent(tileCoord, this.tempExtent)[0] - tileExtent[0];
     const transform2 = multiply(
-      scale3(this.inversePixelTransform.slice(), 1 / pixelRatio, 1 / pixelRatio),
+      scale2(this.inversePixelTransform.slice(), 1 / pixelRatio, 1 / pixelRatio),
       this.getRenderTransform(
         center,
         resolution,
@@ -58163,7 +58163,7 @@ var CanvasVectorTileLayerRenderer = class extends TileLayer_default {
     const renderScale = pixelRatio / renderPixelRatio;
     if (renderScale !== 1) {
       const canvasTransform = reset(this.tmpTransform_);
-      scale3(canvasTransform, renderScale, renderScale);
+      scale2(canvasTransform, renderScale, renderScale);
       context.setTransform(
         canvasTransform[0],
         canvasTransform[1],
@@ -58176,7 +58176,7 @@ var CanvasVectorTileLayerRenderer = class extends TileLayer_default {
     const tileExtent = tileGrid.getTileCoordExtent(tileCoord, this.tempExtent);
     const pixelScale = renderPixelRatio / resolution;
     const transform2 = reset(this.tmpTransform_);
-    scale3(transform2, pixelScale, -pixelScale);
+    scale2(transform2, pixelScale, -pixelScale);
     translate(transform2, -tileExtent[0], -tileExtent[3]);
     for (let i = 0, ii = executorGroups.length; i < ii; ++i) {
       const executorGroup = executorGroups[i];
@@ -59146,7 +59146,7 @@ CompoundExpression.register(expressions, {
     { kind: "array", itemType: { kind: "number" }, N: 4 },
     [{ kind: "string" }],
     (ctx, [v]) => {
-      return rgbaToHsla(fromString(v.evaluate(ctx)));
+      return rgbaToHsla(fromString2(v.evaluate(ctx)));
     }
   ],
   "hsl": [
@@ -66618,7 +66618,7 @@ var RoverMap = class {
     this.modify.on("modifyend", (event) => {
       event.features.forEach((feature) => {
         const shape = this.shapeLayer.shapeFor(feature);
-        if (!shape) return;
+        if (!shape || !this.shapeLayer.isCurrent(feature)) return;
         this.shapeLayer.forgetRev(feature);
         const geometry = format.writeGeometryObject(feature.getGeometry(), {
           decimals: 7

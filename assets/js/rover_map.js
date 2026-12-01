@@ -878,7 +878,9 @@ export class RoverMap {
     this.modify.on("modifyend", (event) => {
       event.features.forEach((feature) => {
         const shape = this.shapeLayer.shapeFor(feature)
-        if (!shape) return
+        // As for a shape translate: a server render that replaced this feature
+        // mid-drag has the last word, and the stale geometry is not reported.
+        if (!shape || !this.shapeLayer.isCurrent(feature)) return
 
         // Same reasoning as forgetGeometry on a marker drag: the geometry now
         // disagrees with the rev the server last sent, so the next payload —
