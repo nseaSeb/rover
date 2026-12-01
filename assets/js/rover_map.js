@@ -40,7 +40,7 @@ import {
 import { HeatmapLayer } from "./heatmap.js"
 import { MarkerLayer } from "./markers.js"
 import { OverlayLayers } from "./overlays.js"
-import { ShapeLayer, format as geoJsonFormat } from "./shapes.js"
+import { ShapeLayer, writeGeometry } from "./shapes.js"
 import { buildBasemapLayer, buildTileLayer, disposeLayer } from "./tiles.js"
 import { UrlShapeLayer } from "./url_shapes.js"
 
@@ -298,15 +298,20 @@ export class RoverMap {
     const [maxX, maxY] = project(north, east)
 
     const ms = duration ?? ANIMATION_MS
-    const pad = padding ?? 48
     this.hasFitted = true
     this.beQuiet(ms)
 
-    this.map.getView().fit([minX, minY, maxX, maxY], {
+    this.fitView([minX, minY, maxX, maxY], { padding: padding ?? 48, maxZoom, duration: ms })
+  }
+
+  // Padding falls back to the map's own `fit_padding`. Callers decide whether a
+  // fit is owed; `shouldFit` stays the gate for the automatic one.
+  fitView(extent, { padding = this.config.fitPadding ?? 48, maxZoom, duration }) {
+    this.map.getView().fit(extent, {
       size: this.map.getSize(),
-      padding: [pad, pad, pad, pad],
+      padding: [padding, padding, padding, padding],
       maxZoom,
-      duration: ms,
+      duration,
     })
   }
 
@@ -338,10 +343,7 @@ export class RoverMap {
     this.hasFitted = true
     this.beQuiet(duration)
 
-    const padding = this.config.fitPadding ?? 48
-    this.map.getView().fit(extent, {
-      size: this.map.getSize(),
-      padding: [padding, padding, padding, padding],
+    this.fitView(extent, {
       // Geometry is geometry wherever it came from: the marker-only ceiling
       // would frame a single parcel loaded by URL as a speck.
       maxZoom: fitMaxZoom(
@@ -432,8 +434,8 @@ export class RoverMap {
     // JavaScript can turn an unset `interactive` into `true` with the mode still
     // on; and since `interactions` became an attribute, a re-render that changes
     // it runs this while a drawing is armed. The mode survives that, the sketch
-    // in progress does not — the same trade `applyShapes` makes, and for the
-    // same reason: there is no way to hand an unfinished sketch to a new Draw.
+    // in progress does not: there is no way to hand an unfinished sketch to a
+    // new Draw.
     // A map that arms drawing from a form whose other fields rewrite
     // `interactions` should stop the mode before it does.
     const type = this.drawing && this.drawing.type
@@ -479,12 +481,7 @@ export class RoverMap {
     this.draw = new Draw({ source: this.drawLayer.source, type })
 
     this.draw.on("drawend", (event) => {
-      // Same precision as an edited shape, for the same reason: about a
-      // centimetre, rather than the ~15 significant digits a raw Mercator round
-      // trip produces.
-      const geometry = geoJsonFormat.writeGeometryObject(event.feature.getGeometry(), {
-        decimals: 7,
-      })
+      const geometry = writeGeometry(event.feature.getGeometry())
 
       // No id: the shape does not exist yet, and identity is the server's to
       // assign when it turns this into a `Rover.Shape`.
@@ -692,7 +689,7 @@ export class RoverMap {
     this.emit("boxSelect", {
       ids,
       marker_ids: markerIds,
-      geometry: geoJsonFormat.writeGeometryObject(polygon, { decimals: 7 }),
+      geometry: writeGeometry(polygon),
       modifiers: boxModifiers(this.boxStartKeys, event.mapBrowserEvent?.originalEvent),
     })
   }
@@ -764,9 +761,7 @@ export class RoverMap {
       this.shapeLayer.forgetRev(feature)
 
       ids.push(shape.id)
-      geometries[shape.id] = geoJsonFormat.writeGeometryObject(feature.getGeometry(), {
-        decimals: 7,
-      })
+      geometries[shape.id] = writeGeometry(feature.getGeometry())
       // As in shapeEditEnd: the bare geometry drops the `properties` a Feature
       // carried, and merging it back into `:geometry` would lose them.
       properties[shape.id] = this.shapeLayer.propertiesFor(feature)
@@ -890,12 +885,7 @@ export class RoverMap {
         // than skipped as "unchanged".
         this.shapeLayer.forgetRev(feature)
 
-        // 7 decimal places is roughly a centimetre — enough precision to matter,
-        // far short of the ~15 significant digits a raw Mercator round trip
-        // otherwise produces.
-        const geometry = geoJsonFormat.writeGeometryObject(feature.getGeometry(), {
-          decimals: 7,
-        })
+        const geometry = writeGeometry(feature.getGeometry())
         const properties = this.shapeLayer.propertiesFor(feature)
         this.emit("shapeEditEnd", {
           id: shape.id,
@@ -983,14 +973,9 @@ export class RoverMap {
           this.zoomToCluster(markerFeature)
         }
       } else if (marker) {
-        this.emit("markerClick", {
-          id: marker.id,
-          lat: marker.lat,
-          lon: marker.lon,
-          data: marker.data ?? null,
-        })
+        this.emit("markerClick", markerClickPayload(marker))
       } else if (shape && this.wants("shapeClick")) {
-        this.emit("shapeClick", { id: shape.id, lat, lon, data: shape.data ?? null })
+        this.emit("shapeClick", shapeClickPayload(shape, lat, lon))
       } else if (sourceShape && this.wants("sourceShapeClick")) {
         // Its own event, not `shapeClick`: the id is the file's, or null, and
         // looking it up among the shapes the application knows would find
@@ -1018,10 +1003,6 @@ export class RoverMap {
     })
   }
 
-  // Returns whichever of the three layers is under the pixel. Markers win ties:
-  // they are drawn on top, and a pin sitting inside its own parcel outline should
-  // answer the click. forEachFeatureAtPixel iterates topmost-first, so stopping
-  // as soon as a marker is found is enough to enforce that.
   /**
    * Frame the members of a cluster, so a click drills into it.
    *
@@ -1063,13 +1044,7 @@ export class RoverMap {
       return
     }
 
-    const padding = this.config.fitPadding ?? 48
-    view.fit(extent, {
-      size: this.map.getSize(),
-      padding: [padding, padding, padding, padding],
-      maxZoom: ceiling,
-      duration: ANIMATION_MS,
-    })
+    this.fitView(extent, { maxZoom: ceiling, duration: ANIMATION_MS })
   }
 
   /**
@@ -1097,12 +1072,7 @@ export class RoverMap {
       const marker = this.markerLayer.markerById(target.id)
       if (!marker) return
 
-      this.emit("markerClick", {
-        id: marker.id,
-        lat: marker.lat,
-        lon: marker.lon,
-        data: marker.data ?? null,
-      })
+      this.emit("markerClick", markerClickPayload(marker))
 
       return
     }
@@ -1125,9 +1095,13 @@ export class RoverMap {
     const [minX, minY, maxX, maxY] = extent
     const { lat, lon } = unproject([(minX + maxX) / 2, (minY + maxY) / 2])
 
-    this.emit("shapeClick", { id: entry.shape.id, lat, lon, data: entry.shape.data ?? null })
+    this.emit("shapeClick", shapeClickPayload(entry.shape, lat, lon))
   }
 
+  // Returns whichever of the three layers is under the pixel. Markers win ties:
+  // they are drawn on top, and a pin sitting inside its own parcel outline should
+  // answer the click. forEachFeatureAtPixel iterates topmost-first, so stopping
+  // as soon as a marker is found is enough to enforce that.
   featureAt(pixel) {
     // A backdrop nobody listens to is not hit-tested at all. This runs on every
     // pointermove, and the layer a `shape_source` fills is the one holding the
@@ -1178,7 +1152,6 @@ export class RoverMap {
       shape: this.shapeLayer.shapeFor(shape),
       shapeFeature: shape,
       sourceShape: this.urlShapeLayer.shapeFor(urlShape),
-      sourceShapeFeature: urlShape,
     }
   }
 
@@ -1262,6 +1235,16 @@ export class RoverMap {
  * marker moves. Treating it as an instruction would animate the view (and reset
  * the zoom) behind the user's back on every marker update.
  */
+// One payload whichever way the click came, pointer or keyboard: a handler
+// cannot tell them apart, and should not have to.
+function markerClickPayload(marker) {
+  return { id: marker.id, lat: marker.lat, lon: marker.lon, data: marker.data ?? null }
+}
+
+function shapeClickPayload(shape, lat, lon) {
+  return { id: shape.id, lat, lon, data: shape.data ?? null }
+}
+
 export function shouldRecenter(previous, next) {
   if (next.derivedCenter) return false
 
@@ -1296,8 +1279,9 @@ function buildControls(config) {
 
 // The gestures `ol/interaction/defaults` would install, in its order — which is
 // load-bearing: OpenLayers hands an event to the most recently added interaction
-// first. Rover's own Modify, Translate, Draw and Snap are added after these by
-// `applyInteractions`, and so are not on this list to be removed.
+// first. Rover's own Modify, shape translate, Draw and Snap are added after
+// these by `setupGestures` and `armDrawing`, and so are not on this list to be
+// removed.
 const GESTURE_BUILDERS = {
   dragRotate: () => new DragRotate(),
   doubleClickZoom: () => new DoubleClickZoom(),
@@ -1335,13 +1319,6 @@ export function buildInteractions(config) {
 }
 
 /**
- * Should `maybeFit` fit, given the map's state and config?
- *
- * With no center from the caller, "put my content on screen" is the whole
- * instruction, so the first frame is always fitted — only the client knows the
- * viewport size. `fit` then governs *re*fitting.
- */
-/**
  * Does anything care about this event — the server, a popup, or a client-side
  * subscriber?
  *
@@ -1373,6 +1350,13 @@ export function wantsEvent(config, listeners, name) {
   )
 }
 
+/**
+ * Should `maybeFit` fit, given the map's state and config?
+ *
+ * With no center from the caller, "put my content on screen" is the whole
+ * instruction, so the first frame is always fitted — only the client knows the
+ * viewport size. `fit` then governs *re*fitting.
+ */
 export function shouldFit({ hasFitted, derivedCenter, fit }) {
   if (!hasFitted && derivedCenter) return true
   if (!fit) return false

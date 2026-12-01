@@ -5,6 +5,8 @@ import Text from "ol/style/Text.js"
 import Fill from "ol/style/Fill.js"
 import Stroke from "ol/style/Stroke.js"
 
+import { HALO, ROVER_BLUE, withOpacity } from "./colors.js"
+
 export const DEFAULT_COLOR = "#e11d48"
 
 // The glyph's height at scale 1. Exported because popups.js needs it to clear an
@@ -131,7 +133,7 @@ function pinDataUri(color) {
 // three allocates one style, not two hundred.
 const clusterCache = new Map()
 
-export const CLUSTER_COLOR = "#2563eb"
+export const CLUSTER_COLOR = ROVER_BLUE
 
 /**
  * A counted circle standing in for several markers.
@@ -149,8 +151,8 @@ export function clusterStyle(count) {
     style = new Style({
       image: new Circle({
         radius,
-        fill: new Fill({ color: withAlpha(CLUSTER_COLOR, 0.85) }),
-        stroke: new Stroke({ color: "rgba(255, 255, 255, 0.9)", width: 2 }),
+        fill: new Fill({ color: withOpacity(CLUSTER_COLOR, 0.85) }),
+        stroke: new Stroke({ color: HALO, width: 2 }),
         // A group is a marker like any other, and hiding one would take a dozen
         // markers off the map at once.
         declutterMode: "obstacle",
@@ -170,15 +172,4 @@ export function clusterStyle(count) {
   }
 
   return style
-}
-
-function withAlpha(hex, alpha) {
-  const digits = hex.slice(1)
-
-  return [
-    parseInt(digits.slice(0, 2), 16),
-    parseInt(digits.slice(2, 4), 16),
-    parseInt(digits.slice(4, 6), 16),
-    alpha,
-  ]
 }

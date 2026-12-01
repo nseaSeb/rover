@@ -9073,6 +9073,22 @@ var Text = class _Text {
 };
 var Text_default = Text;
 
+// js/colors.js
+var ROVER_BLUE = "#2563eb";
+var HALO = "rgba(255, 255, 255, 0.9)";
+function withOpacity(color, opacity) {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color);
+  if (!hex) return color;
+  let digits = hex[1];
+  if (digits.length === 3) digits = digits.split("").map((d) => d + d).join("");
+  return [
+    parseInt(digits.slice(0, 2), 16),
+    parseInt(digits.slice(2, 4), 16),
+    parseInt(digits.slice(4, 6), 16),
+    opacity
+  ];
+}
+
 // js/styles.js
 var DEFAULT_COLOR = "#e11d48";
 var EMOJI_PX = 22;
@@ -9158,7 +9174,7 @@ function pinDataUri(color) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 var clusterCache = /* @__PURE__ */ new Map();
-var CLUSTER_COLOR = "#2563eb";
+var CLUSTER_COLOR = ROVER_BLUE;
 function clusterStyle(count) {
   let style = clusterCache.get(count);
   if (!style) {
@@ -9166,8 +9182,8 @@ function clusterStyle(count) {
     style = new Style_default({
       image: new Circle_default({
         radius,
-        fill: new Fill_default({ color: withAlpha2(CLUSTER_COLOR, 0.85) }),
-        stroke: new Stroke_default({ color: "rgba(255, 255, 255, 0.9)", width: 2 }),
+        fill: new Fill_default({ color: withOpacity(CLUSTER_COLOR, 0.85) }),
+        stroke: new Stroke_default({ color: HALO, width: 2 }),
         // A group is a marker like any other, and hiding one would take a dozen
         // markers off the map at once.
         declutterMode: "obstacle"
@@ -9185,15 +9201,6 @@ function clusterStyle(count) {
     clusterCache.set(count, style);
   }
   return style;
-}
-function withAlpha2(hex, alpha) {
-  const digits = hex.slice(1);
-  return [
-    parseInt(digits.slice(0, 2), 16),
-    parseInt(digits.slice(2, 4), 16),
-    parseInt(digits.slice(4, 6), 16),
-    alpha
-  ];
 }
 
 // js/popups.js
@@ -38122,7 +38129,7 @@ var Translate = class extends Pointer_default {
 var Translate_default = Translate;
 
 // js/draw.js
-var PENDING_COLOR = "#2563eb";
+var PENDING_COLOR = ROVER_BLUE;
 var TYPES = /* @__PURE__ */ new Set(["Point", "LineString", "Polygon"]);
 function drawTypeFor(type) {
   return TYPES.has(type) ? type : null;
@@ -38147,12 +38154,12 @@ var DrawLayer = class {
 function pendingStyle() {
   return new Style_default({
     stroke: new Stroke_default({ color: PENDING_COLOR, width: 2, lineDash: [6, 5] }),
-    fill: new Fill_default({ color: [37, 99, 235, 0.08] }),
+    fill: new Fill_default({ color: withOpacity(PENDING_COLOR, 0.08) }),
     // A drawn Point has no stroke or fill to show.
     image: new Circle_default({
       radius: 5,
       fill: new Fill_default({ color: PENDING_COLOR }),
-      stroke: new Stroke_default({ color: "rgba(255, 255, 255, 0.9)", width: 2 })
+      stroke: new Stroke_default({ color: HALO, width: 2 })
     })
   });
 }
@@ -65629,7 +65636,6 @@ function applyOptions(layer, config) {
 
 // js/shapes.js
 var SHAPE_KEY = "roverShape";
-var DEFAULT_COLOR2 = "#2563eb";
 var DEFAULT_WIDTH = 2;
 var DEFAULT_FILL_OPACITY = 0.12;
 var POINT_RADIUS = 6;
@@ -65639,6 +65645,9 @@ var format = new GeoJSON_default({
   dataProjection: "EPSG:4326",
   featureProjection: "EPSG:3857"
 });
+function writeGeometry2(geometry) {
+  return format.writeGeometryObject(geometry, { decimals: 7 });
+}
 var ShapeLayer = class {
   constructor() {
     this.source = new Vector_default2({ wrapX: false });
@@ -65863,7 +65872,7 @@ function styleForShape(shape) {
   return style;
 }
 function buildStyle3(shape) {
-  const color = shape.color || DEFAULT_COLOR2;
+  const color = shape.color || ROVER_BLUE;
   const opacity = shape.fill_opacity ?? DEFAULT_FILL_OPACITY;
   const width = shape.width || DEFAULT_WIDTH;
   const style = new Style_default({
@@ -65873,7 +65882,7 @@ function buildStyle3(shape) {
     image: new Circle_default({
       radius: POINT_RADIUS,
       fill: new Fill_default({ color }),
-      stroke: new Stroke_default({ color: "rgba(255, 255, 255, 0.9)", width: Math.min(width, 3) }),
+      stroke: new Stroke_default({ color: HALO, width: Math.min(width, 3) }),
       // The geometry itself, not a label about it — never hidden to make room
       // for text. Only read when the layer declutters.
       declutterMode: "obstacle"
@@ -65891,18 +65900,6 @@ function buildStyle3(shape) {
     );
   }
   return style;
-}
-function withOpacity(color, opacity) {
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color);
-  if (!hex) return color;
-  let digits = hex[1];
-  if (digits.length === 3) digits = digits.split("").map((d) => d + d).join("");
-  return [
-    parseInt(digits.slice(0, 2), 16),
-    parseInt(digits.slice(2, 4), 16),
-    parseInt(digits.slice(4, 6), 16),
-    opacity
-  ];
 }
 function appearanceOf2(shape) {
   return [
@@ -66001,7 +65998,7 @@ var UrlShapeLayer = class {
   get extent() {
     if (this.source.isEmpty()) return null;
     const extent = this.source.getExtent();
-    return Number.isFinite(extent[0]) ? extent : null;
+    return drawn(extent);
   }
   clear() {
     this.request += 1;
@@ -66206,14 +66203,18 @@ var RoverMap = class {
     const [minX, minY] = project(south, west);
     const [maxX, maxY] = project(north, east);
     const ms = duration ?? ANIMATION_MS;
-    const pad = padding ?? 48;
     this.hasFitted = true;
     this.beQuiet(ms);
-    this.map.getView().fit([minX, minY, maxX, maxY], {
+    this.fitView([minX, minY, maxX, maxY], { padding: padding ?? 48, maxZoom, duration: ms });
+  }
+  // Padding falls back to the map's own `fit_padding`. Callers decide whether a
+  // fit is owed; `shouldFit` stays the gate for the automatic one.
+  fitView(extent, { padding = this.config.fitPadding ?? 48, maxZoom, duration }) {
+    this.map.getView().fit(extent, {
       size: this.map.getSize(),
-      padding: [pad, pad, pad, pad],
+      padding: [padding, padding, padding, padding],
       maxZoom,
-      duration: ms
+      duration
     });
   }
   /**
@@ -66238,10 +66239,7 @@ var RoverMap = class {
     const duration = this.hasFitted ? ANIMATION_MS : 0;
     this.hasFitted = true;
     this.beQuiet(duration);
-    const padding = this.config.fitPadding ?? 48;
-    this.map.getView().fit(extent, {
-      size: this.map.getSize(),
-      padding: [padding, padding, padding, padding],
+    this.fitView(extent, {
       // Geometry is geometry wherever it came from: the marker-only ceiling
       // would frame a single parcel loaded by URL as a speck.
       maxZoom: fitMaxZoom(
@@ -66334,9 +66332,7 @@ var RoverMap = class {
     }
     this.draw = new Draw_default({ source: this.drawLayer.source, type });
     this.draw.on("drawend", (event) => {
-      const geometry = format.writeGeometryObject(event.feature.getGeometry(), {
-        decimals: 7
-      });
+      const geometry = writeGeometry2(event.feature.getGeometry());
       this.emit("drawEnd", { type: geometry.type, geometry });
     });
     this.addBelowHand(this.draw);
@@ -66494,7 +66490,7 @@ var RoverMap = class {
     this.emit("boxSelect", {
       ids,
       marker_ids: markerIds,
-      geometry: format.writeGeometryObject(polygon, { decimals: 7 }),
+      geometry: writeGeometry2(polygon),
       modifiers: boxModifiers(this.boxStartKeys, event.mapBrowserEvent?.originalEvent)
     });
   }
@@ -66546,9 +66542,7 @@ var RoverMap = class {
       if (!shape || !this.shapeLayer.isCurrent(feature)) return;
       this.shapeLayer.forgetRev(feature);
       ids.push(shape.id);
-      geometries[shape.id] = format.writeGeometryObject(feature.getGeometry(), {
-        decimals: 7
-      });
+      geometries[shape.id] = writeGeometry2(feature.getGeometry());
       properties[shape.id] = this.shapeLayer.propertiesFor(feature);
       data[shape.id] = shape.data ?? null;
     });
@@ -66632,9 +66626,7 @@ var RoverMap = class {
         const shape = this.shapeLayer.shapeFor(feature);
         if (!shape || !this.shapeLayer.isCurrent(feature)) return;
         this.shapeLayer.forgetRev(feature);
-        const geometry = format.writeGeometryObject(feature.getGeometry(), {
-          decimals: 7
-        });
+        const geometry = writeGeometry2(feature.getGeometry());
         const properties = this.shapeLayer.propertiesFor(feature);
         this.emit("shapeEditEnd", {
           id: shape.id,
@@ -66688,14 +66680,9 @@ var RoverMap = class {
           this.zoomToCluster(markerFeature);
         }
       } else if (marker) {
-        this.emit("markerClick", {
-          id: marker.id,
-          lat: marker.lat,
-          lon: marker.lon,
-          data: marker.data ?? null
-        });
+        this.emit("markerClick", markerClickPayload(marker));
       } else if (shape && this.wants("shapeClick")) {
-        this.emit("shapeClick", { id: shape.id, lat, lon, data: shape.data ?? null });
+        this.emit("shapeClick", shapeClickPayload(shape, lat, lon));
       } else if (sourceShape && this.wants("sourceShapeClick")) {
         this.emit("sourceShapeClick", { id: sourceShape.id, lat, lon, data: sourceShape.data });
       } else {
@@ -66713,10 +66700,6 @@ var RoverMap = class {
       });
     });
   }
-  // Returns whichever of the three layers is under the pixel. Markers win ties:
-  // they are drawn on top, and a pin sitting inside its own parcel outline should
-  // answer the click. forEachFeatureAtPixel iterates topmost-first, so stopping
-  // as soon as a marker is found is enough to enforce that.
   /**
    * Frame the members of a cluster, so a click drills into it.
    *
@@ -66752,13 +66735,7 @@ var RoverMap = class {
       });
       return;
     }
-    const padding = this.config.fitPadding ?? 48;
-    view.fit(extent, {
-      size: this.map.getSize(),
-      padding: [padding, padding, padding, padding],
-      maxZoom: ceiling,
-      duration: ANIMATION_MS
-    });
+    this.fitView(extent, { maxZoom: ceiling, duration: ANIMATION_MS });
   }
   /**
    * Do to a feature what a click on it would do, named rather than pointed at.
@@ -66775,12 +66752,7 @@ var RoverMap = class {
     if (target.kind === "marker") {
       const marker = this.markerLayer.markerById(target.id);
       if (!marker) return;
-      this.emit("markerClick", {
-        id: marker.id,
-        lat: marker.lat,
-        lon: marker.lon,
-        data: marker.data ?? null
-      });
+      this.emit("markerClick", markerClickPayload(marker));
       return;
     }
     const entry = this.shapeLayer.entries.get(target.id);
@@ -66789,8 +66761,12 @@ var RoverMap = class {
     if (!extent) return;
     const [minX, minY, maxX, maxY] = extent;
     const { lat, lon } = unproject([(minX + maxX) / 2, (minY + maxY) / 2]);
-    this.emit("shapeClick", { id: entry.shape.id, lat, lon, data: entry.shape.data ?? null });
+    this.emit("shapeClick", shapeClickPayload(entry.shape, lat, lon));
   }
+  // Returns whichever of the three layers is under the pixel. Markers win ties:
+  // they are drawn on top, and a pin sitting inside its own parcel outline should
+  // answer the click. forEachFeatureAtPixel iterates topmost-first, so stopping
+  // as soon as a marker is found is enough to enforce that.
   featureAt(pixel) {
     const sourceShapes = this.wants("sourceShapeClick");
     let marker = null;
@@ -66820,8 +66796,7 @@ var RoverMap = class {
       markerFeature: marker,
       shape: this.shapeLayer.shapeFor(shape),
       shapeFeature: shape,
-      sourceShape: this.urlShapeLayer.shapeFor(urlShape),
-      sourceShapeFeature: urlShape
+      sourceShape: this.urlShapeLayer.shapeFor(urlShape)
     };
   }
   emit(name, payload) {
@@ -66872,6 +66847,12 @@ var RoverMap = class {
     this.map.dispose();
   }
 };
+function markerClickPayload(marker) {
+  return { id: marker.id, lat: marker.lat, lon: marker.lon, data: marker.data ?? null };
+}
+function shapeClickPayload(shape, lat, lon) {
+  return { id: shape.id, lat, lon, data: shape.data ?? null };
+}
 function shouldRecenter(previous, next) {
   if (next.derivedCenter) return false;
   return !sameCenter(previous.center, next.center) || previous.zoom !== next.zoom;

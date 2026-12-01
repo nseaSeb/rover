@@ -5,7 +5,9 @@ import Fill from "ol/style/Fill.js"
 import Stroke from "ol/style/Stroke.js"
 import Style from "ol/style/Style.js"
 
-const PENDING_COLOR = "#2563eb"
+import { HALO, ROVER_BLUE, withOpacity } from "./colors.js"
+
+const PENDING_COLOR = ROVER_BLUE
 
 // What `Rover.start_drawing/3` may ask for, keyed by the GeoJSON type name the
 // server sends. Circle is absent on purpose rather than by omission: OpenLayers
@@ -63,12 +65,12 @@ export class DrawLayer {
 function pendingStyle() {
   return new Style({
     stroke: new Stroke({ color: PENDING_COLOR, width: 2, lineDash: [6, 5] }),
-    fill: new Fill({ color: [37, 99, 235, 0.08] }),
+    fill: new Fill({ color: withOpacity(PENDING_COLOR, 0.08) }),
     // A drawn Point has no stroke or fill to show.
     image: new Circle({
       radius: 5,
       fill: new Fill({ color: PENDING_COLOR }),
-      stroke: new Stroke({ color: "rgba(255, 255, 255, 0.9)", width: 2 }),
+      stroke: new Stroke({ color: HALO, width: 2 }),
     }),
   })
 }
