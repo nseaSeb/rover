@@ -8823,6 +8823,9 @@ function normalizeSpriteUrl(url, token, styleUrl) {
   const sprite = mapboxPath.slice(startsWith.length);
   return `${mapboxBaseUrl}/styles/v1/${sprite}/sprite?access_token=${token}`;
 }
+function normalizeWebfontsUrl(url, styleUrl) {
+  return decodeURI(new URL(url, styleUrl || location.href).href);
+}
 function normalizeStyleUrl(url, token) {
   const mapboxPath = getMapboxPath(url);
   if (!mapboxPath || !token) {
@@ -9257,6 +9260,7 @@ function mapbox_to_css_font_default(fonts, size, lineHeight) {
 }
 
 // node_modules/ol-mapbox-style/src/stylefunction.js
+import ImageState from "ol/ImageState.js";
 import Map2 from "ol/Map.js";
 import { distance } from "ol/coordinate.js";
 import { getCenter } from "ol/extent.js";
@@ -9265,6 +9269,8 @@ import RenderFeature from "ol/render/Feature.js";
 import Circle3 from "ol/style/Circle.js";
 import Fill3 from "ol/style/Fill.js";
 import Icon2 from "ol/style/Icon.js";
+import { get as getIconImage } from "ol/style/IconImage.js";
+import { shared as sharedIconImageCache } from "ol/style/IconImageCache.js";
 import Stroke3 from "ol/style/Stroke.js";
 import Style3 from "ol/style/Style.js";
 import Text2 from "ol/style/Text.js";
@@ -9277,35 +9283,22 @@ import { checkedFonts } from "ol/render/canvas.js";
 import { VectorTile } from "ol";
 import TileState from "ol/TileState.js";
 import { toPromise } from "ol/functions.js";
-import { getUid } from "ol/util.js";
 var emptyObj = Object.freeze({});
-var functionCacheByStyleId = {};
-var filterCacheByStyleId = {};
-var styleId = 0;
-function getStyleId(glStyle) {
-  if (!glStyle.id) {
-    glStyle.id = styleId++;
+var functionCacheByStyle = /* @__PURE__ */ new WeakMap();
+var filterCacheByStyle = /* @__PURE__ */ new WeakMap();
+function getCache(cacheByStyle, glStyle) {
+  let cache3 = cacheByStyle.get(glStyle);
+  if (!cache3) {
+    cache3 = {};
+    cacheByStyle.set(glStyle, cache3);
   }
-  return glStyle.id;
-}
-function getStyleFunctionKey(glStyle, olLayer) {
-  return getStyleId(glStyle) + "." + getUid(olLayer);
+  return cache3;
 }
 function getFunctionCache(glStyle) {
-  let functionCache = functionCacheByStyleId[glStyle.id];
-  if (!functionCache) {
-    functionCache = {};
-    functionCacheByStyleId[getStyleId(glStyle)] = functionCache;
-  }
-  return functionCache;
+  return getCache(functionCacheByStyle, glStyle);
 }
 function getFilterCache(glStyle) {
-  let filterCache = filterCacheByStyleId[glStyle.id];
-  if (!filterCache) {
-    filterCache = {};
-    filterCacheByStyleId[getStyleId(glStyle)] = filterCache;
-  }
-  return filterCache;
+  return getCache(filterCacheByStyle, glStyle);
 }
 function deg2rad2(degrees) {
   return degrees * Math.PI / 180;
@@ -9352,7 +9345,8 @@ function fetchResource(resourceType, url, options = {}, metadata) {
     if (metadata) {
       metadata.url = pendingRequests[url][0].url;
     }
-    return pendingRequests[url][1];
+    const pendingRequest2 = pendingRequests[url][1];
+    return resourceType === "Style" ? pendingRequest2.then(structuredClone) : pendingRequest2;
   }
   const transformedRequest = options.transformRequest ? options.transformRequest(url, resourceType) || url : url;
   const handleError = function(error2) {
@@ -9947,9 +9941,6 @@ function getDeclutterMode(layer, feature, prefix, functionCache) {
   return "none";
 }
 function evaluateFilter(layerId, filter, feature, filterCache) {
-  if (!filterCache) {
-    console.warn("No filterCache provided to evaluateFilter()");
-  }
   if (!(layerId in filterCache)) {
     try {
       filterCache[layerId] = featureFilter(
@@ -9994,7 +9985,8 @@ function getSpriteImageForIcon(icon, spriteImages) {
   return spriteImages[prefix];
 }
 var recordLayer = false;
-var styleFunctionArgs = {};
+var styleFunctionArgs = /* @__PURE__ */ new WeakMap();
+var patternKeyCounter = 0;
 function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultResolutions, spriteData = void 0, spriteImageUrl = void 0, getFonts2 = void 0, getImage = void 0) {
   if (typeof glStyle == "string") {
     glStyle = JSON.parse(glStyle);
@@ -10010,7 +10002,11 @@ function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultRe
   if (glStyle.version != 8) {
     throw new Error("glStyle version 8 required.");
   }
-  styleFunctionArgs[getStyleFunctionKey(glStyle, olLayer)] = Array.from(arguments);
+  styleFunctionArgs.set(
+    olLayer,
+    /** @type {Parameters<typeof stylefunction>} */
+    Array.from(arguments)
+  );
   const spriteImages = {};
   if (typeof spriteImageUrl === "string" || spriteImageUrl instanceof Request || spriteImageUrl instanceof Response || spriteImageUrl instanceof Promise) {
     spriteImageUrl = { "default": spriteImageUrl };
@@ -10075,6 +10071,7 @@ function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultRe
   const mapboxLayers = [];
   const iconImageCache = {};
   const patternCache = {};
+  const patternKeyPrefix = `ol-mapbox-style:${++patternKeyCounter}:`;
   const functionCache = getFunctionCache(glStyle);
   const filterCache = getFilterCache(glStyle);
   let mapboxSource;
@@ -10207,9 +10204,9 @@ function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultRe
                 }
                 fill = style.getFill();
                 style.setZIndex(index);
-                const icon_cache_key = icon2 + "." + opacity;
-                let pattern = patternCache[icon_cache_key];
-                if (!pattern) {
+                const patternOpacity = Math.round(opacity * 100) / 100;
+                const patternKey = patternKeyPrefix + icon2 + "." + patternOpacity;
+                if (!sharedIconImageCache.get(patternKey, null)) {
                   const spriteImageData = spriteData[icon2];
                   const canvas = createCanvas(
                     spriteImageData.width,
@@ -10219,7 +10216,7 @@ function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultRe
                     /** @type {CanvasRenderingContext2D} */
                     canvas.getContext("2d")
                   );
-                  ctx.globalAlpha = opacity;
+                  ctx.globalAlpha = patternOpacity;
                   ctx.drawImage(
                     spriteImage.image,
                     spriteImageData.x,
@@ -10231,10 +10228,26 @@ function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultRe
                     spriteImageData.width,
                     spriteImageData.height
                   );
-                  pattern = ctx.createPattern(canvas, "repeat");
-                  patternCache[icon_cache_key] = pattern;
+                  getIconImage(
+                    canvas,
+                    patternKey,
+                    void 0,
+                    ImageState.LOADED,
+                    null,
+                    true
+                  );
                 }
-                fill.setColor(pattern);
+                let pattern = patternCache[patternKey];
+                if (!pattern) {
+                  pattern = {
+                    src: patternKey,
+                    scale: 1 / spriteData[icon2].pixelRatio
+                  };
+                  patternCache[patternKey] = pattern;
+                }
+                if (fill.getColor() !== pattern) {
+                  fill.setColor(pattern);
+                }
               }
             }
           } else {
@@ -10308,6 +10321,30 @@ function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultRe
               }
               style.setZIndex(index);
             }
+          }
+          if (fill && typeof fill.setDisplacement === "function") {
+            fill.setDisplacement(
+              getValue(
+                layer,
+                "paint",
+                `${/** @type {'fill'|'fill-extrusion'} */
+                layer.type}-translate`,
+                f,
+                functionCache,
+                featureState
+              )
+            );
+            fill.setDisplacementAnchor(
+              getValue(
+                layer,
+                "paint",
+                `${/** @type {'fill'|'fill-extrusion'} */
+                layer.type}-translate-anchor`,
+                f,
+                functionCache,
+                featureState
+              )
+            );
           }
         }
         if (type != 1 && layer.type == "line") {
@@ -10613,8 +10650,8 @@ function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultRe
                         }
                       } else {
                         if (spriteImageData.sdf) {
-                          if (!spriteImage.unSDFed) {
-                            const spriteImageUnSDFed = drawSDF(
+                          if (!spriteImage.unSDFedImage) {
+                            spriteImage.unSDFedImage = drawSDF(
                               spriteImage.image,
                               {
                                 x: 0,
@@ -10624,11 +10661,11 @@ function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultRe
                               },
                               { r: 1, g: 1, b: 1, a: 1 }
                             );
-                            spriteImage.image = spriteImageUnSDFed;
-                            spriteImage.unSDFed = true;
                           }
+                          img = spriteImage.unSDFedImage;
+                        } else {
+                          img = spriteImage.image;
                         }
-                        img = spriteImage.image;
                         size = [spriteImageData.width, spriteImageData.height];
                         offset = [spriteImageData.x, spriteImageData.y];
                       }
@@ -11329,7 +11366,6 @@ function prerenderRasterLayer(glLayer, layer, functionCache) {
   return function(event) {
     if (glLayer.paint && "raster-opacity" in glLayer.paint && event.frameState.viewState.zoom !== zoom) {
       zoom = event.frameState.viewState.zoom;
-      delete functionCache[glLayer.id];
       updateRasterLayerProperties(glLayer, layer, zoom, functionCache);
     }
   };
@@ -11413,12 +11449,29 @@ function applyStyle(layer, glStyle, sourceOrLayersOrOptions = "", optionsOrPath 
       if (glStyle2.version != 8) {
         return reject(new Error("glStyle version 8 required."));
       }
-      if (!(layer instanceof VectorLayer3 || layer instanceof VectorTileLayer)) {
+      const layerSource = (
+        /** @type {Layer} */
+        layer.getSource()
+      );
+      let isVectorTile;
+      if (layerSource) {
+        if (layerSource instanceof VectorTileSource) {
+          isVectorTile = true;
+        } else if (layerSource instanceof VectorSource4) {
+          isVectorTile = false;
+        } else {
+          return reject(
+            new Error("Can only apply to VectorSource or VectorTileSource")
+          );
+        }
+      } else if (layer instanceof VectorLayer3 || layer instanceof VectorTileLayer) {
+        isVectorTile = layer instanceof VectorTileLayer;
+      } else {
         return reject(
           new Error("Can only apply to VectorLayer or VectorTileLayer")
         );
       }
-      const type = layer instanceof VectorTileLayer ? "vector" : "geojson";
+      const type = isVectorTile ? "vector" : "geojson";
       if (!sourceOrLayers) {
         sourceId = glStyle2.layers.find(function(layer2) {
           return layer2.source && glStyle2.sources[layer2.source].type === type;
@@ -11438,15 +11491,26 @@ function applyStyle(layer, glStyle, sourceOrLayersOrOptions = "", optionsOrPath 
         if (!updateSource) {
           return Promise.resolve();
         }
-        if (layer instanceof VectorTileLayer) {
+        const layerGetSource = () => (
+          /** @type {Layer} */
+          layer.getSource()
+        );
+        const layerSetSource = (source2) => (
+          /** @type {Layer} */
+          layer.setSource(source2)
+        );
+        if (isVectorTile) {
           return setupVectorSource(
             glStyle2.sources[sourceId],
             styleUrl,
             options
           ).then(function(source2) {
-            const targetSource2 = layer.getSource();
+            const targetSource2 = (
+              /** @type {VectorTileSource} */
+              layerGetSource()
+            );
             if (!targetSource2) {
-              layer.setSource(source2);
+              layerSetSource(source2);
             } else if (source2 !== targetSource2) {
               targetSource2.setTileUrlFunction(source2.getTileUrlFunction());
               if (typeof targetSource2.setUrls === "function" && typeof source2.getUrls === "function") {
@@ -11470,7 +11534,10 @@ function applyStyle(layer, glStyle, sourceOrLayersOrOptions = "", optionsOrPath 
                 targetSource2.tileGrid = source2.getTileGrid();
               }
             }
-            const tileGrid = layer.getSource().getTileGrid();
+            const tileGrid = (
+              /** @type {VectorTileSource} */
+              layerGetSource().getTileGrid()
+            );
             if (!isFinite(layer.getMaxResolution()) && !isFinite(layer.getMinZoom()) && tileGrid.getMinZoom() > 0) {
               layer.setMaxResolution(
                 getResolutionForZoom(
@@ -11482,16 +11549,19 @@ function applyStyle(layer, glStyle, sourceOrLayersOrOptions = "", optionsOrPath 
           });
         }
         const glSource = glStyle2.sources[sourceId];
-        let source = layer.getSource();
+        let source = (
+          /** @type {VectorSource} */
+          layerGetSource()
+        );
         if (!source || source.get("mapbox-source") !== glSource) {
           source = setupGeoJSONSource(glSource, styleUrl, options);
         }
         const targetSource = (
           /** @type {VectorSource} */
-          layer.getSource()
+          layerGetSource()
         );
         if (!targetSource) {
-          layer.setSource(source);
+          layerSetSource(source);
         } else if (source !== targetSource) {
           if (!targetSource.getAttributions()) {
             targetSource.setAttributions(source.getAttributions());
@@ -11531,7 +11601,10 @@ function applyStyle(layer, glStyle, sourceOrLayersOrOptions = "", optionsOrPath 
             resolutions,
             spriteData,
             spriteImageUrl,
-            (fonts, templateUrl = options.webfonts) => getFonts(fonts, templateUrl),
+            (fonts, templateUrl) => getFonts(
+              fonts,
+              templateUrl ? normalizeWebfontsUrl(templateUrl, styleUrl) : options.webfonts
+            ),
             options.getImage,
             layerProperty
           );
@@ -11829,8 +11902,7 @@ function setupGeoJSONSource(glSource, styleUrl, options) {
             );
             source3.addFeatures(features);
             success2(features);
-          }).catch((response) => {
-            source3.removeLoadedExtent(extent);
+          }).catch(() => {
             failure();
           });
         },
@@ -11851,8 +11923,7 @@ function setupGeoJSONSource(glSource, styleUrl, options) {
           );
           source2.addFeatures(features);
           success2(features);
-        }).catch((response) => {
-          source2.removeLoadedExtent(extent);
+        }).catch(() => {
           failure();
         });
       }
