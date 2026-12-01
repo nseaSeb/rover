@@ -12,6 +12,16 @@ defmodule Rover.HeatmapTest do
              ]
     end
 
+    test "an unmapped weight of false falls through to the default, as it always has" do
+      assert Heatmap.new_all!([%{"weight" => 3, lat: 45.75, lon: 4.85, weight: false}]) == [
+               %{lat: 45.75, lon: 4.85, weight: 3.0}
+             ]
+
+      assert Heatmap.new_all!([%{lat: 45.75, lon: 4.85, weight: false}]) == [
+               %{lat: 45.75, lon: 4.85, weight: 1.0}
+             ]
+    end
+
     test "reads a weight, and the usual coordinate spellings" do
       assert Heatmap.new_all!([%{latitude: 45.75, lng: 4.85, weight: 0.5}]) == [
                %{lat: 45.75, lon: 4.85, weight: 0.5}

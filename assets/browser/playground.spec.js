@@ -636,6 +636,31 @@ test.describe("the playground", () => {
     expect(problems).toEqual([])
   })
 
+  test("Escape typed in a field inside the popup still closes it", async ({ page }) => {
+    // The field belongs to the popup: Escape there is the popup's to answer.
+    await stubTiles(page)
+    const problems = failOnPageErrors(page)
+
+    await page.goto("/")
+    await mapReady(page)
+
+    const popup = page.locator(`${MAP} [data-rover-popup-for="marker:1"]`)
+    await page.locator(CANVAS).click({ position: await markerPixel(page, 1) })
+    await expect(popup).toBeVisible()
+
+    await popup.evaluate((node) => {
+      const input = document.createElement("input")
+      input.id = "inside-field"
+      node.append(input)
+    })
+    await page.locator("#inside-field").focus()
+    await page.keyboard.press("Escape")
+
+    await expect(popup).toBeHidden()
+
+    expect(problems).toEqual([])
+  })
+
   test("opens a shape popup where the shape was clicked", async ({ page }) => {
     await stubTiles(page)
     const problems = failOnPageErrors(page)

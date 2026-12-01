@@ -77,9 +77,11 @@ export class Popups {
     roverMap.map.on("postrender", this.onPostrender)
 
     this.onKeydown = (event) => {
-      // A text field uses Escape for itself (clearing a search, cancelling an
-      // edit); typing it there is not a request to dismiss the popup.
-      if (event.key === "Escape" && !isTextEntry(event.target)) this.close()
+      // A text field elsewhere on the page uses Escape for itself (clearing a
+      // search, cancelling an edit); typing it there is not a request to dismiss
+      // the popup. One inside the popup is the popup's own, and still closes it.
+      const elsewhere = isTextEntry(event.target) && !this.root.contains(event.target)
+      if (event.key === "Escape" && !elsewhere) this.close()
     }
     document.addEventListener("keydown", this.onKeydown)
 

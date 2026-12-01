@@ -317,8 +317,11 @@ defmodule Rover do
 
   # A bare `%{geometry: g}` is framed, not rendered: it needs no `:id`, and a
   # geometry string that is not JSON frames nothing instead of raising.
-  defp coordinates(%{geometry: geometry}), do: geometry_coordinates(geometry)
-  defp coordinates(%{"geometry" => geometry}), do: geometry_coordinates(geometry)
+  defp coordinates(%{geometry: geometry}) when not is_nil(geometry),
+    do: geometry_coordinates(geometry)
+
+  defp coordinates(%{"geometry" => geometry}) when not is_nil(geometry),
+    do: geometry_coordinates(geometry)
 
   defp coordinates(other) do
     case Geo.coord(other) do

@@ -62,6 +62,13 @@ defmodule RoverTest do
       assert Rover.bbox(%{"geometry" => @polygon}) == {45.0, 4.0, 46.0, 5.0}
     end
 
+    test "a nil geometry leaves the item's own coordinate to frame" do
+      assert Rover.bbox(%{geometry: nil, lat: 45.0, lon: 4.0}) == {45.0, 4.0, 45.0, 4.0}
+
+      assert Rover.bbox(%{"geometry" => nil, "lat" => 45.0, "lon" => 4.0}) ==
+               {45.0, 4.0, 45.0, 4.0}
+    end
+
     test "drops a geometry string that is not JSON rather than raising" do
       assert Rover.bbox([%{geometry: "{not json"}, {45.0, 4.0}]) == {45.0, 4.0, 45.0, 4.0}
     end

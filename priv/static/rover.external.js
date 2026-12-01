@@ -436,7 +436,8 @@ var Popups = class {
     this.onPostrender = () => this.position();
     roverMap.map.on("postrender", this.onPostrender);
     this.onKeydown = (event) => {
-      if (event.key === "Escape" && !isTextEntry(event.target)) this.close();
+      const elsewhere = isTextEntry(event.target) && !this.root.contains(event.target);
+      if (event.key === "Escape" && !elsewhere) this.close();
     };
     document.addEventListener("keydown", this.onKeydown);
     this.onClick = (event) => {
