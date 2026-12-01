@@ -608,6 +608,34 @@ test.describe("the playground", () => {
     expect(problems).toEqual([])
   })
 
+  test("Escape typed in a text field elsewhere on the page leaves a popup open", async ({
+    page,
+  }) => {
+    // The popup listens for Escape on the document. A search box or a form next
+    // to the map uses Escape for itself, and must not close the popup as well.
+    await stubTiles(page)
+    const problems = failOnPageErrors(page)
+
+    await page.goto("/")
+    await mapReady(page)
+
+    const popup = page.locator(`${MAP} [data-rover-popup-for="marker:1"]`)
+    await page.locator(CANVAS).click({ position: await markerPixel(page, 1) })
+    await expect(popup).toBeVisible()
+
+    await page.evaluate(() => {
+      const input = document.createElement("input")
+      input.id = "outside-field"
+      document.body.append(input)
+    })
+    await page.locator("#outside-field").focus()
+    await page.keyboard.press("Escape")
+
+    await expect(popup).toBeVisible()
+
+    expect(problems).toEqual([])
+  })
+
   test("opens a shape popup where the shape was clicked", async ({ page }) => {
     await stubTiles(page)
     const problems = failOnPageErrors(page)
@@ -1224,6 +1252,59 @@ test.describe("the playground", () => {
     const after = await shapeVertexPixel(page, MAP, "parcel")
     expect(after.x, "the vertex stayed at the dropped position").toBeCloseTo(before.x, 0)
     expect(after.y, "the vertex stayed at the dropped position").toBeCloseTo(before.y, 0)
+
+    expect(problems).toEqual([])
+  })
+
+  test("a vertex drag overtaken by a new rev reports nothing", async ({ page }) => {
+    // The server re-renders the shape while a vertex is held. The feature under
+    // the drag is no longer the shape's current one; reporting it would send
+    // the stale geometry back over what the server just said, and forget the
+    // new rev it had only just been given. The shape translate path already
+    // refuses this; the vertex edit path must too.
+    await stubTiles(page)
+    const problems = failOnPageErrors(page)
+
+    await page.goto("/?shapes=parcel")
+    await mapReady(page)
+
+    const box = await page.locator(CANVAS).boundingBox()
+    const before = await shapeVertexPixel(page, MAP, "parcel")
+    const start = { x: box.x + before.x, y: box.y + before.y }
+
+    // Counted on the client: the playground's log only shows its latest line,
+    // so the absence of a log entry would prove nothing.
+    await page.evaluate((selector) => {
+      window.__edits = []
+      document
+        .querySelector(selector)
+        ._rover.observe("shapeEditEnd", (payload) => window.__edits.push(payload.id))
+    }, MAP)
+
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(start.x + 24, start.y - 18, { steps: 5 })
+
+    // What a server render with a fresh :rev does, landing mid-drag.
+    await page.evaluate((selector) => {
+      const el = document.querySelector(selector)
+      const shapes = JSON.parse(el.dataset.roverShapes)
+      el._rover.setShapes(
+        shapes.map((shape) => (shape.id === "parcel" ? { ...shape, rev: "bumped" } : shape))
+      )
+    }, MAP)
+
+    await page.mouse.move(start.x + 30, start.y - 22, { steps: 2 })
+    await page.mouse.up()
+
+    expect(await page.evaluate(() => window.__edits), "the stale feature was reported").toEqual([])
+    expect(
+      await page.evaluate(
+        (selector) => document.querySelector(selector)._rover.shapeLayer.entries.get("parcel").rev,
+        MAP
+      ),
+      "the rev the server had just sent was forgotten"
+    ).toBe("bumped")
 
     expect(problems).toEqual([])
   })

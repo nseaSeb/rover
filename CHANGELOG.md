@@ -15,6 +15,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   same helpful `ArgumentError` as any other bad style instead of a
   `FunctionClauseError`.
 - The installation snippet in the `Rover` docs asked for `~> 0.9`.
+- A vertex drag that a server render overtook (a new `:rev` landing while the
+  vertex is held) no longer reports the old geometry through
+  `on_shape_edit_end`, nor forgets the rev it was just given. Moving a shape
+  already behaved this way.
+- Escape pressed in a text field elsewhere on the page no longer closes an
+  open popup.
 
 ## [0.10.0] - 2026-11-03
 
