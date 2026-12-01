@@ -1,7 +1,7 @@
 import VectorLayer from "ol/layer/Vector.js"
 import VectorSource from "ol/source/Vector.js"
 
-import { format, styleForShape } from "./shapes.js"
+import { drawn, format, styleForShape } from "./shapes.js"
 
 // Where a feature's own id from the file is kept. Not as the feature's id:
 // `ol/source/Vector` indexes by that and silently refuses a second feature
@@ -190,7 +190,7 @@ export class UrlShapeLayer {
     // allows — has features and no extent, and OpenLayers answers that with
     // infinities. Reporting those as an extent poisons the union every fit is
     // computed from: the map frames the whole plane, or nothing at all.
-    return Number.isFinite(extent[0]) ? extent : null
+    return drawn(extent)
   }
 
   clear() {
