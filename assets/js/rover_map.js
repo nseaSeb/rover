@@ -304,8 +304,9 @@ export class RoverMap {
     this.fitView([minX, minY, maxX, maxY], { padding: padding ?? 48, maxZoom, duration: ms })
   }
 
-  // Padding falls back to the map's own `fit_padding`. Callers decide whether a
-  // fit is owed; `shouldFit` stays the gate for the automatic one.
+  // Padding falls back to the map's own `fit_padding`, which the automatic and
+  // cluster fits rely on; `Rover.fit_to/4` always sends its own. Callers decide
+  // whether a fit is owed; `shouldFit` stays the gate for the automatic one.
   fitView(extent, { padding = this.config.fitPadding ?? 48, maxZoom, duration }) {
     this.map.getView().fit(extent, {
       size: this.map.getSize(),
@@ -1100,8 +1101,8 @@ export class RoverMap {
 
   // Returns whichever of the three layers is under the pixel. Markers win ties:
   // they are drawn on top, and a pin sitting inside its own parcel outline should
-  // answer the click. forEachFeatureAtPixel iterates topmost-first, so stopping
-  // as soon as a marker is found is enough to enforce that.
+  // answer the click. Candidates arrive nearest first, so the search runs until
+  // a marker is found or there is nothing left.
   featureAt(pixel) {
     // A backdrop nobody listens to is not hit-tested at all. This runs on every
     // pointermove, and the layer a `shape_source` fills is the one holding the
@@ -1125,10 +1126,11 @@ export class RoverMap {
           urlShape = urlShape || feature
         }
 
-        // Layers come topmost first: markers, then shapes, then the URL
-        // layer. Nothing lower can change the answer once a marker is found, or
-        // a shape when there is no URL layer to look at, or a URL shape.
-        return Boolean(marker || urlShape || (shape && !sourceShapes))
+        // Only a marker ends the search. With a hit tolerance OpenLayers hands
+        // candidates over nearest first, not topmost first, so the polygon under
+        // the pointer can arrive before the pin beside it; stopping on a shape
+        // would let it take the pin's click.
+        return Boolean(marker)
       },
       {
         layerFilter: (layer) =>
@@ -1227,14 +1229,6 @@ export class RoverMap {
 
 // -- pure helpers ------------------------------------------------------------
 
-/**
- * Should an incoming config move the view?
- *
- * Only when the caller actually asked for a center. When no `center` was given,
- * Rover derives one from the markers — and that value changes every time any
- * marker moves. Treating it as an instruction would animate the view (and reset
- * the zoom) behind the user's back on every marker update.
- */
 // One payload whichever way the click came, pointer or keyboard: a handler
 // cannot tell them apart, and should not have to.
 function markerClickPayload(marker) {
@@ -1245,6 +1239,14 @@ function shapeClickPayload(shape, lat, lon) {
   return { id: shape.id, lat, lon, data: shape.data ?? null }
 }
 
+/**
+ * Should an incoming config move the view?
+ *
+ * Only when the caller actually asked for a center. When no `center` was given,
+ * Rover derives one from the markers — and that value changes every time any
+ * marker moves. Treating it as an instruction would animate the view (and reset
+ * the zoom) behind the user's back on every marker update.
+ */
 export function shouldRecenter(previous, next) {
   if (next.derivedCenter) return false
 

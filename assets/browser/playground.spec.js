@@ -661,6 +661,66 @@ test.describe("the playground", () => {
     expect(problems).toEqual([])
   })
 
+  test("a pin on a shape wins a press beside its icon, inside the shape", async ({ page }) => {
+    // With a hit tolerance OpenLayers ranks candidates by distance, not by
+    // layer: the polygon under the pointer comes back before the pin a few
+    // pixels away. featureAt must keep looking until it has seen the pin, or
+    // the shape takes the click, the tooltip and the move.
+    await stubTiles(page)
+    const problems = failOnPageErrors(page)
+
+    // Without a source-shape handler: with one, the old stop never fired on a
+    // shape, and the bug hid.
+    await page.goto("/?shapes=parcel&source_click=off")
+    await mapReady(page)
+
+    const result = await page.evaluate((selector) => {
+      const el = document.querySelector(selector)
+      const rover = el._rover
+
+      // A filled square under every pin, so "inside the shape" is everywhere.
+      const [parcel] = JSON.parse(el.dataset.roverShapes)
+      rover.setShapes([
+        {
+          ...parcel,
+          rev: "cover",
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[4.6, 45.6], [5.1, 45.6], [5.1, 45.95], [4.6, 45.95], [4.6, 45.6]]],
+          },
+        },
+      ])
+      rover.map.renderSync()
+
+      const on = (layer, pixel, hitTolerance) =>
+        rover.map.hasFeatureAtPixel(pixel, { layerFilter: (l) => l === layer, hitTolerance })
+
+      for (const feature of rover.markerLayer.source.getFeatures()) {
+        const [cx, cy] = rover.map.getPixelFromCoordinate(feature.getGeometry().getCoordinates())
+
+        for (let dx = -20; dx <= 20; dx += 1) {
+          for (let dy = -40; dy <= 12; dy += 1) {
+            const pixel = [cx + dx, cy + dy]
+            if (
+              !on(rover.markerLayer.layer, pixel, 0) &&
+              on(rover.markerLayer.layer, pixel, 6) &&
+              on(rover.shapeLayer.layer, pixel, 0)
+            ) {
+              return { found: true, marker: Boolean(rover.featureAt(pixel).marker) }
+            }
+          }
+        }
+      }
+
+      return { found: false }
+    }, MAP)
+
+    expect(result.found, "no pixel beside a pin and inside the parcel").toBe(true)
+    expect(result.marker, "the parcel took a press meant for the pin").toBe(true)
+
+    expect(problems).toEqual([])
+  })
+
   test("opens a shape popup where the shape was clicked", async ({ page }) => {
     await stubTiles(page)
     const problems = failOnPageErrors(page)
