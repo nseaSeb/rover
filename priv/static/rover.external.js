@@ -12986,8 +12986,9 @@ var RoverMap = class {
     this.beQuiet(ms);
     this.fitView([minX, minY, maxX, maxY], { padding: padding ?? 48, maxZoom, duration: ms });
   }
-  // Padding falls back to the map's own `fit_padding`. Callers decide whether a
-  // fit is owed; `shouldFit` stays the gate for the automatic one.
+  // Padding falls back to the map's own `fit_padding`, which the automatic and
+  // cluster fits rely on; `Rover.fit_to/4` always sends its own. Callers decide
+  // whether a fit is owed; `shouldFit` stays the gate for the automatic one.
   fitView(extent, { padding = this.config.fitPadding ?? 48, maxZoom, duration }) {
     this.map.getView().fit(extent, {
       size: this.map.getSize(),
@@ -13544,8 +13545,8 @@ var RoverMap = class {
   }
   // Returns whichever of the three layers is under the pixel. Markers win ties:
   // they are drawn on top, and a pin sitting inside its own parcel outline should
-  // answer the click. forEachFeatureAtPixel iterates topmost-first, so stopping
-  // as soon as a marker is found is enough to enforce that.
+  // answer the click. Candidates arrive nearest first, so the search runs until
+  // a marker is found or there is nothing left.
   featureAt(pixel) {
     const sourceShapes = this.wants("sourceShapeClick");
     let marker = null;
@@ -13561,7 +13562,7 @@ var RoverMap = class {
         } else if (sourceShapes && layer === this.urlShapeLayer.layer) {
           urlShape = urlShape || feature;
         }
-        return Boolean(marker || urlShape || shape && !sourceShapes);
+        return Boolean(marker);
       },
       {
         layerFilter: (layer) => layer === this.markerLayer.layer || layer === this.shapeLayer.layer || sourceShapes && layer === this.urlShapeLayer.layer,
