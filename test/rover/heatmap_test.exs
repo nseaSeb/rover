@@ -140,6 +140,10 @@ defmodule Rover.HeatmapTest do
       assert error.message =~ ":gradient"
     end
 
+    test "rejects a list that is not a keyword list with the same helpful error" do
+      assert_raise ArgumentError, ~r/keyword list/, fn -> Heatmap.style!([:radius]) end
+    end
+
     test "rejects a non-keyword" do
       assert_raise ArgumentError, ~r/keyword list/, fn -> Heatmap.style!(%{radius: 8}) end
     end

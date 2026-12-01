@@ -110,6 +110,8 @@ defmodule Rover.Heatmap do
   """
   @spec style!(keyword()) :: map()
   def style!(opts) when is_list(opts) do
+    Keyword.keyword?(opts) || not_a_keyword_list!(opts)
+
     Enum.each(opts, fn {key, _value} ->
       key in [:radius, :blur, :opacity, :gradient] ||
         raise ArgumentError, """
@@ -129,7 +131,9 @@ defmodule Rover.Heatmap do
     |> Map.new()
   end
 
-  def style!(other) do
+  def style!(other), do: not_a_keyword_list!(other)
+
+  defp not_a_keyword_list!(other) do
     raise ArgumentError, "expected `heatmap_style` to be a keyword list, got: #{inspect(other)}"
   end
 

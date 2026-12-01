@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `Rover.fit_to/4` and `Rover.bbox/1` frame a bare `%{geometry: g}` (atom or
+  string key) without asking for an `:id`, and a geometry string that is not
+  JSON frames nothing instead of raising, as the docs already said.
+- `heatmap_style={[:radius]}`, a list that is not a keyword list, raises the
+  same helpful `ArgumentError` as any other bad style instead of a
+  `FunctionClauseError`.
+- The installation snippet in the `Rover` docs asked for `~> 0.9`.
+
 ## [0.10.0] - 2026-11-03
 
 ### Added
