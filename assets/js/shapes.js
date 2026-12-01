@@ -58,15 +58,19 @@ export class ShapeLayer {
       updateWhileInteracting: false,
     })
     this.entries = new Map()
+    this.anyTranslatable = false
   }
 
   reconcile(shapes) {
     const seen = new Set()
     const added = []
+    const removed = []
+    let translatable = false
 
     for (const shape of shapes) {
       const key = String(shape.id)
       seen.add(key)
+      if (shape.translatable) translatable = true
 
       const rev = String(shape.rev)
       const appearanceHash = appearanceOf(shape)
@@ -80,7 +84,7 @@ export class ShapeLayer {
       if (entry.rev !== rev) {
         // Geometry cannot be mutated in place the way a Point's coordinates can,
         // so this one shape is rebuilt — and only this one.
-        entry.features.forEach((feature) => this.source.removeFeature(feature))
+        removed.push(...entry.features)
         added.push(...this.build(key, shape, rev, appearanceHash))
         continue
       }
@@ -99,12 +103,17 @@ export class ShapeLayer {
 
     for (const [key, entry] of this.entries) {
       if (!seen.has(key)) {
-        entry.features.forEach((feature) => this.source.removeFeature(feature))
+        removed.push(...entry.features)
         this.entries.delete(key)
       }
     }
 
+    // Batched both ways: one change event for the removals, one R-tree reindex
+    // for the additions, rather than one per feature.
+    if (removed.length > 0) this.source.removeFeatures(removed)
     if (added.length > 0) this.source.addFeatures(added)
+
+    this.anyTranslatable = translatable
   }
 
   build(key, shape, rev, appearanceHash) {
@@ -183,13 +192,13 @@ export class ShapeLayer {
     return members
   }
 
-  /** Is any shape on the layer marked translatable at all? */
+  /**
+   * Is any shape on the layer marked translatable at all? Asked on every press
+   * and every pointer move over a shape, so it is kept by `reconcile()`, which
+   * visits every shape anyway, rather than counted here.
+   */
   hasTranslatable() {
-    for (const entry of this.entries.values()) {
-      if (entry.shape.translatable) return true
-    }
-
-    return false
+    return this.anyTranslatable
   }
 
   /**
@@ -277,6 +286,7 @@ export class ShapeLayer {
   dispose() {
     this.source.clear()
     this.entries.clear()
+    this.anyTranslatable = false
   }
 }
 

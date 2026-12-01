@@ -166,15 +166,17 @@ export class MarkerLayer {
       entry.feature.setProperties({ [ROVER_KEY]: marker }, true)
     }
 
+    const removed = []
     for (const [key, entry] of this.entries) {
       if (!seen.has(key)) {
-        this.source.removeFeature(entry.feature)
+        removed.push(entry.feature)
         this.entries.delete(key)
       }
     }
 
-    // One batched insert: OpenLayers reindexes its R-tree once instead of once
-    // per feature.
+    // Batched both ways: one change event for the removals, and OpenLayers
+    // reindexes its R-tree once for the additions instead of once per feature.
+    if (removed.length > 0) this.source.removeFeatures(removed)
     if (added.length > 0) this.source.addFeatures(added)
 
     // Reattaching runs exactly one refresh, covering every add, remove, move and

@@ -60,6 +60,38 @@ defmodule Rover.GeoTest do
       assert Geo.coord({145.75, 4.85}) == :error
       assert Geo.coord(nil) == :error
     end
+
+    test "answers exactly as coord!/1 does, without raising to find out" do
+      inputs = [
+        {45.75, 4.85},
+        {45, 4},
+        {-90, -180},
+        {90, 180},
+        {90.0001, 0},
+        {0, -180.5},
+        {"45", 4},
+        {45.0, 4.0, 0.0},
+        %{lat: 45, lon: 4},
+        %{"latitude" => 48, "longitude" => 2},
+        %{lat: 45, lng: 200},
+        %{lat: "45", lon: 4},
+        %{lat: 45},
+        [45, 4],
+        "45,4",
+        nil
+      ]
+
+      for input <- inputs do
+        expected =
+          try do
+            {:ok, Geo.coord!(input)}
+          rescue
+            ArgumentError -> :error
+          end
+
+        assert Geo.coord(input) == expected, "disagrees on #{inspect(input)}"
+      end
+    end
   end
 
   describe "bbox/1" do

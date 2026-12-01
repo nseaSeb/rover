@@ -94,11 +94,19 @@ defmodule Rover.Geo do
   Same as `coord!/1` but returns `{:ok, coord}` or `:error`.
   """
   @spec coord(coordish()) :: {:ok, coord()} | :error
-  def coord(value) do
-    {:ok, coord!(value)}
-  rescue
-    ArgumentError -> :error
+  def coord({lat, lon}) when is_number(lat) and is_number(lon), do: in_range(lat, lon)
+
+  # The same rules as coord!/1 without raising and catching: this runs once per
+  # vertex when a shape or heatmap is framed, and an EPSG:3857 geometry rejects
+  # every one of them.
+  def coord(map) when is_map(map) do
+    with {:ok, lat} <- fetch_any(map, @lat_keys),
+         {:ok, lon} <- fetch_any(map, @lon_keys) do
+      in_range(lat, lon)
+    end
   end
+
+  def coord(_other), do: :error
 
   @doc """
   Returns the bounding box `{south, west, north, east}` enclosing `coords`.
@@ -118,11 +126,13 @@ defmodule Rover.Geo do
   def bbox([]), do: nil
 
   def bbox(coords) when is_list(coords) do
-    coords
-    |> Enum.map(&coord!/1)
-    |> Enum.reduce(nil, fn
-      {lat, lon}, nil -> {lat, lon, lat, lon}
-      {lat, lon}, {s, w, n, e} -> {min(s, lat), min(w, lon), max(n, lat), max(e, lon)}
+    Enum.reduce(coords, nil, fn value, box ->
+      {lat, lon} = coord!(value)
+
+      case box do
+        nil -> {lat, lon, lat, lon}
+        {s, w, n, e} -> {min(s, lat), min(w, lon), max(n, lat), max(e, lon)}
+      end
     end)
   end
 
@@ -176,6 +186,11 @@ defmodule Rover.Geo do
       end
     end)
   end
+
+  defp in_range(lat, lon) when lat >= -90 and lat <= 90 and lon >= -180 and lon <= 180,
+    do: {:ok, {lat / 1, lon / 1}}
+
+  defp in_range(_lat, _lon), do: :error
 
   defp validate_lat!(lat) when lat >= -90 and lat <= 90, do: lat / 1
 
