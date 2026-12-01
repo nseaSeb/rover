@@ -22,6 +22,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Escape pressed in a text field elsewhere on the page no longer closes an
   open popup.
 
+### Changed
+
+- Less work per pointer move: one hit test fewer over a shape when any shape
+  is translatable, a hit test that stops as soon as nothing below can change
+  its answer, and whether any shape is translatable kept by the reconciler
+  instead of counted on every press. Removals are batched like additions.
+- `Rover.Geo.coord/1` no longer raises and rescues to reject a coordinate,
+  which happened once per vertex of an EPSG:3857 geometry on every render.
+
 ## [0.10.0] - 2026-11-03
 
 ### Added

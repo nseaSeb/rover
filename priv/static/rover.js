@@ -45248,12 +45248,14 @@ var MarkerLayer = class {
       entry.marker = marker;
       entry.feature.setProperties({ [ROVER_KEY]: marker }, true);
     }
+    const removed = [];
     for (const [key, entry] of this.entries) {
       if (!seen.has(key)) {
-        this.source.removeFeature(entry.feature);
+        removed.push(entry.feature);
         this.entries.delete(key);
       }
     }
+    if (removed.length > 0) this.source.removeFeatures(removed);
     if (added.length > 0) this.source.addFeatures(added);
     if (clusterSource) clusterSource.setSource(this.source);
   }
@@ -65649,13 +65651,17 @@ var ShapeLayer = class {
       updateWhileInteracting: false
     });
     this.entries = /* @__PURE__ */ new Map();
+    this.anyTranslatable = false;
   }
   reconcile(shapes) {
     const seen = /* @__PURE__ */ new Set();
     const added = [];
+    const removed = [];
+    let translatable = false;
     for (const shape of shapes) {
       const key = String(shape.id);
       seen.add(key);
+      if (shape.translatable) translatable = true;
       const rev = String(shape.rev);
       const appearanceHash = appearanceOf2(shape);
       const entry = this.entries.get(key);
@@ -65664,7 +65670,7 @@ var ShapeLayer = class {
         continue;
       }
       if (entry.rev !== rev) {
-        entry.features.forEach((feature) => this.source.removeFeature(feature));
+        removed.push(...entry.features);
         added.push(...this.build(key, shape, rev, appearanceHash));
         continue;
       }
@@ -65680,11 +65686,13 @@ var ShapeLayer = class {
     }
     for (const [key, entry] of this.entries) {
       if (!seen.has(key)) {
-        entry.features.forEach((feature) => this.source.removeFeature(feature));
+        removed.push(...entry.features);
         this.entries.delete(key);
       }
     }
+    if (removed.length > 0) this.source.removeFeatures(removed);
     if (added.length > 0) this.source.addFeatures(added);
+    this.anyTranslatable = translatable;
   }
   build(key, shape, rev, appearanceHash) {
     const features = readGeometry2(shape);
@@ -65748,12 +65756,13 @@ var ShapeLayer = class {
     }
     return members;
   }
-  /** Is any shape on the layer marked translatable at all? */
+  /**
+   * Is any shape on the layer marked translatable at all? Asked on every press
+   * and every pointer move over a shape, so it is kept by `reconcile()`, which
+   * visits every shape anyway, rather than counted here.
+   */
   hasTranslatable() {
-    for (const entry of this.entries.values()) {
-      if (entry.shape.translatable) return true;
-    }
-    return false;
+    return this.anyTranslatable;
   }
   /**
    * Is this feature still the one drawn for its shape?
@@ -65829,6 +65838,7 @@ var ShapeLayer = class {
   dispose() {
     this.source.clear();
     this.entries.clear();
+    this.anyTranslatable = false;
   }
 };
 function drawn(extent) {
@@ -66506,9 +66516,11 @@ var RoverMap = class {
     });
     this.map.addInteraction(this.shapeTranslate);
   }
-  translatableAt(pixel) {
+  // `hit` is the featureAt() answer for this pixel when the caller already has
+  // it, which spares a second hit test on every pointer move.
+  translatableAt(pixel, hit = null) {
     if (!this.shapeLayer.hasTranslatable()) return null;
-    const { marker, cluster } = this.featureAt(pixel);
+    const { marker, cluster } = hit ?? this.featureAt(pixel);
     if (marker || cluster) return null;
     let found = null;
     this.map.forEachFeatureAtPixel(
@@ -66641,7 +66653,7 @@ var RoverMap = class {
       if (event.dragging) return this.hideTooltip();
       const { marker, cluster, markerFeature, shape, shapeFeature, sourceShape } = this.featureAt(event.pixel);
       const clickableShape = shape && this.wants("shapeClick") || sourceShape && this.wants("sourceShapeClick");
-      const movableShape = Boolean(shapeFeature) && Boolean(this.translatableAt(event.pixel));
+      const movableShape = !marker && !cluster && Boolean(shapeFeature) && Boolean(this.translatableAt(event.pixel, { marker, cluster }));
       this.map.getTargetElement().style.cursor = marker || cluster ? "pointer" : movableShape ? "move" : clickableShape ? "pointer" : "";
       if (cluster) {
         this.hideTooltip();
@@ -66794,16 +66806,17 @@ var RoverMap = class {
         } else if (sourceShapes && layer === this.urlShapeLayer.layer) {
           urlShape = urlShape || feature;
         }
-        return Boolean(marker);
+        return Boolean(marker || urlShape || shape && !sourceShapes);
       },
       {
         layerFilter: (layer) => layer === this.markerLayer.layer || layer === this.shapeLayer.layer || sourceShapes && layer === this.urlShapeLayer.layer,
         hitTolerance: HIT_TOLERANCE
       }
     );
+    const members = this.markerLayer.membersOf(marker);
     return {
-      marker: this.markerLayer.markerFor(marker),
-      cluster: this.markerLayer.clusterFor(marker),
+      marker: members.length === 1 ? members[0] : null,
+      cluster: members.length > 1 ? members : null,
       markerFeature: marker,
       shape: this.shapeLayer.shapeFor(shape),
       shapeFeature: shape,

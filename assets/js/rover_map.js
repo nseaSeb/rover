@@ -720,14 +720,16 @@ export class RoverMap {
     this.map.addInteraction(this.shapeTranslate)
   }
 
-  translatableAt(pixel) {
+  // `hit` is the featureAt() answer for this pixel when the caller already has
+  // it, which spares a second hit test on every pointer move.
+  translatableAt(pixel, hit = null) {
     // Every press on every interactive map comes through here; most maps have
     // nothing to move, and need not pay for a hit test to learn it.
     if (!this.shapeLayer.hasTranslatable()) return null
 
     // Markers and clusters win ties, as they do for clicks: a pin sitting on a
     // movable shape is pressed, not the shape under it.
-    const { marker, cluster } = this.featureAt(pixel)
+    const { marker, cluster } = hit ?? this.featureAt(pixel)
     if (marker || cluster) return null
 
     let found = null
@@ -923,7 +925,11 @@ export class RoverMap {
       // move behind scenery drawn over it. One gap: on a vertex of a shape
       // that is also editable the press reshapes, and the cursor still says
       // "move".
-      const movableShape = Boolean(shapeFeature) && Boolean(this.translatableAt(event.pixel))
+      const movableShape =
+        !marker &&
+        !cluster &&
+        Boolean(shapeFeature) &&
+        Boolean(this.translatableAt(event.pixel, { marker, cluster }))
 
       this.map.getTargetElement().style.cursor =
         marker || cluster ? "pointer" : movableShape ? "move" : clickableShape ? "pointer" : ""
@@ -1145,7 +1151,10 @@ export class RoverMap {
           urlShape = urlShape || feature
         }
 
-        return Boolean(marker)
+        // Layers come topmost first: markers, then shapes, then the URL
+        // layer. Nothing lower can change the answer once a marker is found, or
+        // a shape when there is no URL layer to look at, or a URL shape.
+        return Boolean(marker || urlShape || (shape && !sourceShapes))
       },
       {
         layerFilter: (layer) =>
@@ -1160,9 +1169,11 @@ export class RoverMap {
     // be claimed because one exists; one read out of a file can do neither, and
     // treating them alike made every polygon in a backdrop swallow the map
     // clicks underneath it on any map that happened to have a popup slot.
+    const members = this.markerLayer.membersOf(marker)
+
     return {
-      marker: this.markerLayer.markerFor(marker),
-      cluster: this.markerLayer.clusterFor(marker),
+      marker: members.length === 1 ? members[0] : null,
+      cluster: members.length > 1 ? members : null,
       markerFeature: marker,
       shape: this.shapeLayer.shapeFor(shape),
       shapeFeature: shape,
