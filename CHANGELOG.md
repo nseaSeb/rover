@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.1] - 2026-12-01
 
 ### Fixed
 
@@ -791,6 +791,7 @@ them.
   back as strings and will not match.
 - `fit` governs *re*fitting; the initial framing is separate.
 
+[0.10.1]: https://github.com/nseaSeb/rover/releases/tag/v0.10.1
 [0.10.0]: https://github.com/nseaSeb/rover/releases/tag/v0.10.0
 [0.9.2]: https://github.com/nseaSeb/rover/releases/tag/v0.9.2
 [0.9.1]: https://github.com/nseaSeb/rover/releases/tag/v0.9.1
