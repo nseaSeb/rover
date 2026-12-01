@@ -86,9 +86,12 @@ defmodule Rover.Components do
 
   alias Rover.Geo
   alias Rover.Heatmap
+  alias Rover.Mapping
   alias Rover.Marker
   alias Rover.Shape
   alias Rover.Tiles
+
+  import Rover.Mapping, only: [drop_nils: 1, to_string_or_nil: 1]
 
   @default_center {0.0, 0.0}
   @default_zoom 2
@@ -708,7 +711,7 @@ defmodule Rover.Components do
       # in step: the element is `phx-update="ignore"`, and LiveView merges only
       # `data-*` attributes onto one of those.
       label: assigns.label,
-      target: encode_target(assigns.target),
+      target: to_string_or_nil(assigns.target),
       events:
         drop_nils(%{
           markerClick: assigns.on_marker_click,
@@ -830,14 +833,7 @@ defmodule Rover.Components do
       Expected a keyword list — `{:url, "/parcels.geojson", rev: @rev}`.
       """
 
-    Enum.each(opts, fn {key, _value} ->
-      key in @shape_source_options ||
-        raise ArgumentError, """
-        unknown shape_source option #{inspect(key)}.
-
-        Expected any of: #{Enum.map_join(@shape_source_options, ", ", &inspect/1)}.
-        """
-    end)
+    opts |> Keyword.keys() |> Mapping.known!(@shape_source_options, "shape_source option")
 
     drop_nils(%{
       url: url,
@@ -876,14 +872,7 @@ defmodule Rover.Components do
       raise ArgumentError,
             "expected `shape_source` :style to be a keyword list, got: #{inspect(style)}"
 
-    Enum.each(style, fn {key, _value} ->
-      key in @shape_style_options ||
-        raise ArgumentError, """
-        unknown shape_source style #{inspect(key)}.
-
-        Expected any of: #{Enum.map_join(@shape_style_options, ", ", &inspect/1)}.
-        """
-    end)
+    style |> Keyword.keys() |> Mapping.known!(@shape_style_options, "shape_source style")
 
     # The same keys a shape carries, so one style function serves both.
     drop_nils(%{
@@ -898,9 +887,6 @@ defmodule Rover.Components do
     raise ArgumentError,
           "expected `shape_source` :style to be a keyword list, got: #{inspect(other)}"
   end
-
-  defp to_string_or_nil(nil), do: nil
-  defp to_string_or_nil(value), do: to_string(value)
 
   @layer_options [:id, :opacity, :visible, :min_zoom, :max_zoom]
 
@@ -946,14 +932,7 @@ defmodule Rover.Components do
       `{:tiles, :ign_ortho, [:opacity]}`.
       """
 
-    Enum.each(opts, fn {key, _value} ->
-      key in @layer_options ||
-        raise ArgumentError, """
-        unknown layer option #{inspect(key)}.
-
-        Expected any of: #{Enum.map_join(@layer_options, ", ", &inspect/1)}.
-        """
-    end)
+    opts |> Keyword.keys() |> Mapping.known!(@layer_options, "layer option")
 
     tiles =
       encode_tiles(spec) ||
@@ -965,7 +944,7 @@ defmodule Rover.Components do
         """
 
     drop_nils(%{
-      id: opts |> Keyword.get(:id) |> encode_layer_id(),
+      id: opts |> Keyword.get(:id) |> to_string_or_nil(),
       tiles: tiles,
       opacity: opts |> Keyword.get(:opacity) |> layer_opacity!(),
       visible: opts |> Keyword.get(:visible) |> layer_boolean!(:visible),
@@ -984,9 +963,6 @@ defmodule Rover.Components do
         layers={[{:tiles, :ign_ortho, opacity: 0.6}]}
     """
   end
-
-  defp encode_layer_id(nil), do: nil
-  defp encode_layer_id(id), do: to_string(id)
 
   # Checked here rather than left to the client. OpenLayers asserts on the type
   # of every one of these, and `reconcile` runs both at mount and on each update
@@ -1031,14 +1007,7 @@ defmodule Rover.Components do
       `cluster={[:distance]}`.
       """
 
-    Enum.each(opts, fn {key, _value} ->
-      key in @cluster_options ||
-        raise ArgumentError, """
-        unknown cluster option #{inspect(key)}.
-
-        Expected any of: #{Enum.map_join(@cluster_options, ", ", &inspect/1)}.
-        """
-    end)
+    opts |> Keyword.keys() |> Mapping.known!(@cluster_options, "cluster option")
 
     %{
       distance: Keyword.get(opts, :distance, 40),
@@ -1058,14 +1027,7 @@ defmodule Rover.Components do
   @known_controls [:zoom, :attribution, :scale_line, :full_screen, :rotate]
 
   defp encode_controls(controls, tiles, layers) when is_list(controls) do
-    Enum.each(controls, fn control ->
-      control in @known_controls ||
-        raise ArgumentError, """
-        unknown map control #{inspect(control)}.
-
-        Expected any of: #{Enum.map_join(@known_controls, ", ", &inspect/1)}.
-        """
-    end)
+    Mapping.known!(controls, @known_controls, "map control")
 
     # Forced rather than raised on: a list that omits it keeps rendering, and the
     # control shows nothing for a source with no attribution text, so adding it
@@ -1082,14 +1044,7 @@ defmodule Rover.Components do
   end
 
   defp encode_interactions(interactions) when is_list(interactions) do
-    Enum.each(interactions, fn interaction ->
-      interaction in @known_interactions ||
-        raise ArgumentError, """
-        unknown map interaction #{inspect(interaction)}.
-
-        Expected any of: #{Enum.map_join(@known_interactions, ", ", &inspect/1)}.
-        """
-    end)
+    Mapping.known!(interactions, @known_interactions, "map interaction")
 
     Map.new(@known_interactions, fn interaction ->
       {camelize(interaction), interaction in interactions}
@@ -1107,17 +1062,8 @@ defmodule Rover.Components do
     raise ArgumentError, "expected `pan_key` to be nil or :space, got: #{inspect(other)}"
   end
 
-  defp encode_target(nil), do: nil
-  defp encode_target(target), do: to_string(target)
-
   defp camelize(atom) do
     [first | rest] = atom |> Atom.to_string() |> String.split("_")
     Enum.join([first | Enum.map(rest, &String.capitalize/1)])
-  end
-
-  defp drop_nils(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

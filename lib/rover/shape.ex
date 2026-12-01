@@ -84,6 +84,10 @@ defmodule Rover.Shape do
 
   @type id :: String.t() | integer() | atom()
 
+  alias Rover.Mapping
+
+  import Rover.Mapping, only: [to_string_or_nil: 1]
+
   @type t :: %__MODULE__{
           id: id(),
           geometry: map(),
@@ -381,42 +385,7 @@ defmodule Rover.Shape do
     Rover.Mapping.validate!(opts, @fields, "shape", @mapping_example)
   end
 
-  defp extract(source, field, opts) do
-    case Keyword.fetch(opts, field) do
-      {:ok, accessor} -> read(source, accessor)
-      :error -> source |> fetch_any(Keyword.fetch!(@default_mapping, field)) |> unwrap()
-    end
-  end
-
-  defp read(source, fun) when is_function(fun, 1), do: fun.(source)
-  # A function of any other arity can only be a mistake, and the mistake is easy to
-  # make: `mix format` rewrites `&(&1.orders / 40)` as `& &1.orders/40`, which Elixir
-  # parses as a capture of arity 40. Falling through to `Map.get(source, fun)` would
-  # return nil and quietly substitute the default — a wrong map with no error.
-  defp read(_source, fun) when is_function(fun) do
-    raise ArgumentError, """
-    field accessor must be a 1-arity function, got one of arity #{:erlang.fun_info(fun)[:arity]}.
-
-    If you wrote a capture containing a division, wrap it or use fn:
-
-        fn row -> row.orders / 40 end
-    """
-  end
-
-  defp read(source, key), do: Map.get(source, key)
-
-  defp fetch_any(source, keys) do
-    Enum.reduce_while(keys, :error, fn key, acc ->
-      case Map.fetch(source, key) do
-        {:ok, nil} -> {:cont, acc}
-        {:ok, value} -> {:halt, {:ok, value}}
-        :error -> {:cont, acc}
-      end
-    end)
-  end
-
-  defp unwrap({:ok, value}), do: value
-  defp unwrap(:error), do: nil
+  defp extract(source, field, opts), do: Mapping.extract(source, field, opts, @default_mapping)
 
   defp require_id!(nil, source) do
     raise ArgumentError, """
@@ -445,8 +414,4 @@ defmodule Rover.Shape do
   end
 
   defp require_geometry!(geometry, _source), do: geometry
-
-  defp to_string_or_nil(nil), do: nil
-  defp to_string_or_nil(value) when is_binary(value), do: value
-  defp to_string_or_nil(value), do: to_string(value)
 end
