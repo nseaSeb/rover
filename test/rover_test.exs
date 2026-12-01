@@ -55,6 +55,17 @@ defmodule RoverTest do
       assert Rover.bbox([nil, nil]) == nil
     end
 
+    test "encloses a bare geometry map that carries no id" do
+      # fit_to(socket, id, %{geometry: g}) is the natural way to frame one
+      # geometry; it is not a shape to render, so it has no business needing an id.
+      assert Rover.bbox(%{geometry: @polygon}) == {45.0, 4.0, 46.0, 5.0}
+      assert Rover.bbox(%{"geometry" => @polygon}) == {45.0, 4.0, 46.0, 5.0}
+    end
+
+    test "drops a geometry string that is not JSON rather than raising" do
+      assert Rover.bbox([%{geometry: "{not json"}, {45.0, 4.0}]) == {45.0, 4.0, 45.0, 4.0}
+    end
+
     test "drops geometry it cannot use rather than raising" do
       # ST_AsGeoJSON on an EPSG:3857 column returns metres. Framing is a
       # convenience — it must not take a LiveView down.

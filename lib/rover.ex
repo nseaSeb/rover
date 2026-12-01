@@ -27,7 +27,7 @@ defmodule Rover do
   Add the dependency:
 
       def deps do
-        [{:rover, "~> 0.9"}]
+        [{:rover, "~> 0.10"}]
       end
 
   Register the hook in `assets/js/app.js`. Rover ships a prebuilt bundle with
@@ -315,14 +315,22 @@ defmodule Rover do
   # whatever projection it arrives in.
   defp coordinates(%Shape{} = shape), do: Shape.coordinates(shape) |> Enum.filter(&valid?/1)
 
-  defp coordinates(%{geometry: _} = shape),
-    do: shape |> Shape.new!() |> Shape.coordinates() |> Enum.filter(&valid?/1)
+  # A bare `%{geometry: g}` is framed, not rendered: it needs no `:id`, and a
+  # geometry string that is not JSON frames nothing instead of raising.
+  defp coordinates(%{geometry: geometry}), do: geometry_coordinates(geometry)
+  defp coordinates(%{"geometry" => geometry}), do: geometry_coordinates(geometry)
 
   defp coordinates(other) do
     case Geo.coord(other) do
       {:ok, coord} -> [coord]
       :error -> []
     end
+  end
+
+  defp geometry_coordinates(geometry) do
+    geometry |> Shape.coordinates() |> Enum.filter(&valid?/1)
+  rescue
+    ArgumentError -> []
   end
 
   defp valid?(coord), do: match?({:ok, _}, Geo.coord(coord))
