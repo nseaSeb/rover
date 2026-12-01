@@ -127,6 +127,7 @@ defmodule Rover.Heatmap do
 
   def style!(other), do: not_a_keyword_list!(other)
 
+  @spec not_a_keyword_list!(term()) :: no_return()
   defp not_a_keyword_list!(other) do
     raise ArgumentError, "expected `heatmap_style` to be a keyword list, got: #{inspect(other)}"
   end
